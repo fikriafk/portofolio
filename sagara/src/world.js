@@ -5,6 +5,7 @@ import { U, TOD, applyTOD, loadData, finishData, makeSky, setSkyTex, makeLandSha
 import { Ocean } from './world/ocean.js';
 import { makeRocks } from './world/rocks.js';
 import { makeSkyland } from './world/skyland.js';
+import { makeRealms } from './world/realms.js';
 import { Flora } from './world/flora.js';
 import { makeVillage } from './world/village.js';
 import { makeFalls } from './world/falls.js';
@@ -16,7 +17,7 @@ import { positionLocal, normalize, vec3 } from 'three/tsl';
 export async function buildWorld(renderer, scene, q, step) {
   setLite(!!q.lite, q.mini); await loadData('./baked/', step);
   const W = { q, tick: [], tod: { ...TOD.day }, name: 'day' };
-  W.rocks = await makeRocks(scene, q); W.sky = await makeSkyland(scene, q, W.rocks); W.rocks.finish(); W.tick.push(W.sky.tick); step?.(); finishData();
+  W.rocks = await makeRocks(scene, q); W.sky = await makeSkyland(scene, q, W.rocks); W.realms = await makeRealms(scene, q, W.rocks, W.sky); W.rocks.finish(); W.tick.push(W.sky.tick); step?.(); finishData();
   const skyR = W.skyR = makeSky(renderer); setSkyTex(skyR.rt.texture); const land = makeLandShadow(renderer);
   if (q.mini) {
     T.matC.anisotropy = T.matN.anisotropy = 2; W.csm = {}; W.terrain = new Terrain(scene, q); W.ocean = new Ocean(renderer, scene, q); W.tick.push(() => W.ocean.update());

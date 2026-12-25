@@ -12,9 +12,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
 #menu h1{margin:0;font-size:clamp(40px,7vw,84px);font-weight:400;letter-spacing:.2em;line-height:1}
 button{font:inherit;color:#eef3ee;background:#16282cc9;border:1px solid #5b7377;border-radius:3px;padding:.5em 1em;cursor:pointer}button:hover{border-color:#eef3ee}button:focus-visible{outline:2px solid #f0b479;outline-offset:2px}button[aria-pressed=true]{background:#d99a5b;border-color:#d99a5b;color:#14110d}
 #go{font-size:19px;background:#d99a5b;border-color:#d99a5b;color:#14110d}.row{display:flex;flex-wrap:wrap;gap:8px}
-dl{margin:8px 0 0;max-width:60ch}dl div{display:grid;grid-template-columns:9em 1fr;gap:12px;padding:3px 0}dt{color:#e9b98a}dd{margin:0}
+dl{margin:4px 0 0;max-width:92ch;font-size:14px}dl div{display:grid;grid-template-columns:9em 1fr;gap:12px;padding:3px 0}dt{color:#e9b98a}dd{margin:0}
 #touch{position:fixed;inset:auto 0 0;padding:14px;text-align:center}
 .warn{max-width:46ch;margin:14px 0 0;padding:10px 14px;background:#5a1d12;color:#fff;font-size:15px;line-height:1.45}
 .note{margin:8px 0 0;font-size:14px;opacity:.8}
 #title{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0;transform:translateY(8px);transition:opacity 1.4s,transform 1.8s;pointer-events:none;color:#fff;text-shadow:0 2px 24px #0008}#title.on{opacity:1;transform:none}#title b{display:block;font-size:clamp(26px,4.6vw,64px);letter-spacing:.22em;margin-right:-.22em;font-weight:400}#title span{display:block;margin-top:10px;font-size:clamp(14px,1.4vw,19px);opacity:.9}
-@media (max-height:720px){#menu{overflow:auto;justify-content:flex-start!important}#menu h1{font-size:44px!important}#menu dl{font-size:12px}}
+#menu{overflow:auto}#menu>:first-child{margin-top:auto}@media (max-height:860px){#menu{gap:10px;padding:4vh 6vw}#menu h1{font-size:54px}#menu dl{font-size:13px}#menu dl div{padding:1px 0}}@media (max-height:680px){#menu h1{font-size:40px}#menu{gap:7px}.warn{font-size:13px;margin:4px 0 0}}
+
+.bar{height:7px;background:#06161c99;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--c,#5fd0c8);transition:width .18s}
+#me{--c:#5fd0c8;position:absolute;left:26px;bottom:26px;width:250px;opacity:0;transition:opacity .6s}#me.on{opacity:1}#me b{display:block;font-weight:400;font-size:19px;letter-spacing:.06em;margin-bottom:5px}#me .bar+.bar{margin-top:5px}#me .hp{height:10px}#me .wind{height:5px;width:82%}#wind{background:#eef3ee}#wind.low{background:#ff8a5c;animation:pulse .5s infinite alternate}#hp.low{background:#ff5a42;animation:pulse .5s infinite alternate}@keyframes pulse{to{opacity:.45}}
+#breath{display:flex;gap:4px;margin-top:7px}#breath i{width:15px;height:5px;background:#06161c99;border-radius:1px;transform:skewX(-24deg)}#breath i.on{background:#ffb35c}
+#raka{display:none;grid-template-columns:3.4em 1fr;align-items:center;margin-top:9px;font-size:14px}#raka.on{display:grid}#rhp{background:#f0d9a8}
+#foe{--c:#ff7a3c;position:absolute;left:50%;top:26px;width:min(300px,42vw);transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .3s}#foe.on{opacity:1}#foe.boss{width:min(560px,60vw)}#foe b{display:block;font-weight:400;letter-spacing:.05em;font-size:16px;margin-bottom:5px}#foe.boss b{font-size:22px}#foe.boss .bar{height:10px}
+#map{position:absolute;inset:auto 22px 22px auto;width:184px;height:184px;opacity:0;transition:opacity .5s}#map.on{opacity:.94}#map.big{inset:50% auto auto 50%;width:min(620px,82vh);height:min(620px,82vh);transform:translate(-50%,-50%);opacity:1;transition:none}
+#marks{position:absolute;left:50%;top:50%}#marks i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;opacity:0;background:#ff6a4d;clip-path:polygon(35% 0,100% 50%,35% 100%,52% 50%)}#marks i.hot{background:#ffd24d;width:32px;height:32px;left:-16px;top:-16px}
+#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,#a0100000 45%,#a01000b8 100%)}#black{position:absolute;inset:0;opacity:0;background:#050b0d;z-index:-1}
+@media (max-height:720px){#me{left:16px;bottom:16px;width:210px}#map{inset:auto 14px 14px auto;width:150px;height:150px}#map.big{inset:50% auto auto 50%;width:82vh;height:82vh}#menu dl div{padding:1px 0}}
