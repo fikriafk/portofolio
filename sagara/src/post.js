@@ -10,7 +10,7 @@ import { volumetrics, stars } from './world/clouds.js';
 
 export function makePost(renderer, scene, camera, q) {
   const rp = new THREE.RenderPipeline(renderer); rp.outputColorTransform = false;
-  const sp = pass(scene, camera, { samples: 0 }); sp.setMRT(mrt({ output, normal: packNormalToRGB(normalView), velocity }));
+  const sp = pass(scene, camera, { samples: 0 }); const M = mrt({ output, normal: vec4(packNormalToRGB(normalView), 1), velocity }); M.setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)); sp.setMRT(M);
   sp.getTexture('normal').type = THREE.UnsignedByteType; const v = sp.getTexture('velocity'); v.type = THREE.HalfFloatType; v.format = THREE.RGFormat;
   const col = sp.getTextureNode('output'), dep = sp.getTextureNode('depth'), vel = sp.getTextureNode('velocity');
   const E = { invP: uniform(new THREE.Matrix4()), camW: uniform(new THREE.Matrix4()), exposure: uniform(1), focus: uniform(8), range: uniform(400), bokeh: uniform(0), speed: uniform(0), flash: uniform(0) };
@@ -37,7 +37,7 @@ export function makePost(renderer, scene, camera, q) {
     if (q.sharp) { const e = vec2(1).div(vec2(tex.size())), s = tex.sample(uv.add(vec2(e.x, 0))).rgb.add(tex.sample(uv.sub(vec2(e.x, 0))).rgb).add(tex.sample(uv.add(vec2(0, e.y))).rgb).add(tex.sample(uv.sub(vec2(0, e.y))).rgb).mul(.25).mul(E.exposure); c = max(c.add(clamp(c.sub(s), -.25, .25).mul(.35)), 0); }
     c = c.mul(float(1).sub(r2.mul(.62))).add(E.flash);
     let o = renderOutput(vec4(c, 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb;
-    const l = luminance(o); o = mix(vec3(l), o, 1.07); o = mix(o, o.mul(o).mul(float(3).sub(o.mul(2))), .42);                    // punchy look over AgX base
+    const l = luminance(o), nk = U.night.mul(smoothstep(.12, .02, o.r.sub(o.b))); o = mix(vec3(l), o, mix(1.07, .62, nk)); o = mix(o, vec3(l).mul(vec3(.80, .98, 1.28)), nk.mul(.42)); o = mix(o, o.mul(o).mul(float(3).sub(o.mul(2))), .42);                    // punchy look over AgX base
     const g = fract(sin(dot(screenCoordinate.xy.add(U.frame.mul(5.3)), vec2(12.9898, 78.233))).mul(43758.5)).sub(.5); return vec4(o.add(g.mul(.014)), 1);
   })();
   rp.outputNode = fin;

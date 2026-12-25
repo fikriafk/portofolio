@@ -1,6 +1,8 @@
 // One pooled billboard system for dust, sand and sea spray.
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, uv, vec3, vec4, float, normalize, cameraPosition, positionLocal, positionWorld as P, smoothstep, mix } from 'three/tsl';
+import { mrt } from 'three/tsl'; // soft cards must not stamp their normals into the AO buffer
+const soft = () => mrt({ normal: vec4(0) });
 import { U, sky, texture3Dlod, landShadow } from '../env.js';
 const MAX = 420;
 export class Particles {
@@ -10,7 +12,7 @@ export class Particles {
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), a = attribute('i_a', 'vec4'), c = attribute('i_c', 'vec4');   // a: centre, size   c: alpha, wet, seed
     m.positionNode = Fn(() => { const f = normalize(cameraPosition.sub(a.xyz)), r = normalize(vec3(0, 1, 0).cross(f)), u = f.cross(r); return a.xyz.add(r.mul(positionLocal.x.mul(a.w))).add(u.mul(positionLocal.y.mul(a.w))); })();
     m.colorNode = Fn(() => { const d = uv().sub(.5).length(), n = texture3Dlod(vec3(uv().mul(.55), c.z)).r, n2 = texture3Dlod(vec3(uv().mul(1.9), c.z.mul(3))).g, s = mix(smoothstep(.22, .7, n), smoothstep(.40, .72, n2), c.y), lit = U.sunCol.mul(landShadow(P)).mul(.20).add(sky(vec3(.1, .97, .1)).mul(1.1)); return vec4(mix(vec3(.30, .25, .20), vec3(.80), c.y).mul(lit), smoothstep(.5, .1, d).mul(s).mul(c.x)); })();
-    const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; scene.add(o);
+    m.mrtNode = soft(); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; scene.add(o);
   }
   add(x, y, z, vx, vy, vz, s, grow, d, al, wet, grav = 0) { const p = this.l[this.k]; this.k = (this.k + 1) % MAX; Object.assign(p, { x, y, z, vx, vy, vz, s, grow, d, al, wet, grav, t: 0, e: Math.random() * 9 }); }
   ring(p, y, n, sp, s, wet, al = .5) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 1 + Math.random() * 3.5, v = sp * (.5 + Math.random() * .8); this.add(p.x + Math.cos(a) * r, y + .15 + Math.random() * .5, p.z + Math.sin(a) * r, Math.cos(a) * v, .5 + Math.random() * (wet ? 3 : 1.5), Math.sin(a) * v, s * (.6 + Math.random()), s * 1.1, 1.1 + Math.random() * 1.4, al * (.5 + Math.random() * .5), wet, wet ? 5 : -.15); } }

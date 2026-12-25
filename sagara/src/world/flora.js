@@ -45,11 +45,11 @@ export function floraMaterial(q, blobM = false) {
   let leaf, bark = lay(L.bark, uv().mul(vec2(1, 1))).mul(.9);
   if (blobM) { const t = lay(L.moss, P.xz.add(P.y).mul(.16)); leaf = t.mul(.62).add(lay(L.moss, P.xy.mul(.045)).mul(.35)); } else leaf = isF.select(mix(vec3(.085, .125, .028), vec3(.20, .17, .06), dry.mul(.8)).mul(mix(.8, 1.15, uv().x)), tx.rgb.mul(mix(vec3(.86), vec3(.40, .70, .30), isG)));
   const base = isB.and(blobM ? float(0).greaterThan(1) : float(1).greaterThan(0)).select(bark, leaf.mul(tint)); const g = dot(base, vec3(.3, .6, .1)); m.colorNode = mix(vec3(g), base, .82).mul(mix(.55, 1, kv.z)); m.aoNode = kv.z.mul(kv.z);
-  m.roughnessNode = isB.select(float(.92), float(.58));
+  m.roughnessNode = isB.select(float(.92), mix(.58, .95, isG));
   const nW = normalize(normalLocal);
   m.normalNode = Fn(() => { const n = toView(varying(nW)); if (blobM) { const e = nrh(L.moss, P.xz.add(P.y).mul(.16)); return normalize(n.add(toView(vec3(e.x, 0, e.y)).mul(-.55))); } return normalize(n); })();
   // light through the leaf when looking toward the sun
-  const Vd = normalize(cameraPosition.sub(P)), back = pow(max(dot(Vd.negate(), U.sunDir), 0), 3).mul(.85).add(.18); m.emissiveNode = isB.select(vec3(0), leaf.mul(tint).mul(vec3(1.15, 1.25, .45)).mul(U.sunCol).mul(back).mul(keyShadow(P)).mul(kv.z).mul(blobM ? .06 : .17));
+  const Vd = normalize(cameraPosition.sub(P)), back = pow(max(dot(Vd.negate(), U.sunDir), 0), 3).mul(.85).add(.18); m.emissiveNode = isB.select(vec3(0), leaf.mul(tint).mul(vec3(1.15, 1.25, .45)).mul(U.sunCol).mul(back).mul(keyShadow(P)).mul(kv.z).mul(blobM ? float(.06) : mix(.17, .055, isG)));
   return m;
 }
 const CELL = 64, NC = 32;

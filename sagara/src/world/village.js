@@ -47,8 +47,8 @@ export function makeVillage(scene) {
   // carved relief: interlaced wave scrolls
   const e = q.xy.mul(vec2(9, 9)), w1 = sin(e.y.mul(3.1416).add(sin(e.x.mul(3.1416)).mul(1.6))), w2 = sin(e.y.mul(3.1416).sub(sin(e.x.mul(3.1416)).mul(1.6)).add(1.57)), rel = max(smoothstep(.55, .85, w1), smoothstep(.55, .85, w2)), lat = max(smoothstep(.80, .92, abs(sin(q.x.mul(3.1416 * 4)))), smoothstep(.80, .92, abs(sin(q.y.mul(3.1416 * 4)))));
   let col = c.mul(mix(.62, 1.12, wearing)); col = mix(col, vec3(.045, .055, .035), tide.mul(.75)); col = carved.select(mix(col.mul(.42), col.mul(vec3(1.5, 1.12, .82)), rel), col); col = win.select(mix(vec3(.02, .015, .01), col, lat), col); col = dark.select(vec3(.012, .009, .007), col); mat.colorNode = lamp.select(vec3(.7, .45, .2), col);
-  mat.roughnessNode = mix(mix(.92, .7, s.z), .35, max(tide.mul(.7), U.storm.mul(.5))); mat.aoNode = mix(.55, 1, s.z);
-  mat.normalNode = toView(bend(n, attribute('a_t', 'vec3').mul(s.x).add(attribute('a_b', 'vec3').mul(s.y)), .8));
+  mat.roughnessNode = mix(mix(.97, .86, s.z), .35, max(tide.mul(.7), U.storm.mul(.5))); mat.aoNode = mix(.55, 1, s.z);
+  mat.normalNode = toView(bend(n, attribute('a_t', 'vec3').mul(s.x).add(attribute('a_b', 'vec3').mul(s.y)), .42));
   mat.emissiveNode = lamp.select(vec3(1, .50, .16).mul(U.lamp.mul(1.6)), win.select(vec3(1, .46, .14).mul(lat.oneMinus()).mul(U.lamp).mul(.30), dark.select(vec3(1, .42, .12).mul(U.lamp).mul(.05), vec3(0)))).mul(mix(1, .11, U.night));
   const mesh = new THREE.Mesh(m.geo(), mat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   const lights = []; for (const p of [[214, 4.4, 322.4], [168, 4.4, 300], [158, 4.6, 330]]) { const L_ = new THREE.PointLight(0xff9440, 0, 30, 1.8); L_.position.set(...p); scene.add(L_); lights.push(L_); }

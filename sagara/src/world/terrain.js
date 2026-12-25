@@ -24,7 +24,7 @@ export function terrainMaterial() {
   const lime = smoothstep(120, 40, max(abs(P.x.add(600)).sub(180), P.z.negate().add(270)));            // southern karst isles are limestone
   const kk = max(k, far);
   const sand = top(L.sand, P, .23, k.mul(.7)), floor = top(L.floor, P, .27, kk), moss = top(L.moss, P, .36, kk), sco = top(L.scoria, P, .16, kk), rock = cliff(L.basalt, P, n, .115, kk), rockL = cliff(L.lime, P, n, .085, kk);
-  moss.g = moss.g.mul(.38); moss.col = moss.col.mul(vec3(.62, .66, .55)); sand.g = sand.g.mul(.45); floor.g = floor.g.mul(.42); floor.col = min(floor.col, vec3(.105, .082, .062)).mul(mix(.75, 1.2, texture3Dlod(P.mul(.09)).b));
+  moss.g = moss.g.mul(.38); moss.col = moss.col.mul(vec3(.62, .66, .55)); sand.g = sand.g.mul(.24); floor.g = floor.g.mul(.42); floor.col = min(floor.col, vec3(.105, .082, .062)).mul(mix(.75, 1.2, texture3Dlod(P.mul(.09)).b));
   let g = hblend(floor, moss, smoothstep(.40, .66, k2.add(k.sub(.5).mul(.4))));
   const ash = smoothstep(205, 300, y.add(k2.sub(.5).mul(130)).add(n.y.mul(20)));
   g = hblend(g, sco, ash);

@@ -90,7 +90,7 @@ def union(x, y, z):
     ax = abs(x); return min(skinf(x, y, z), min(tunic(x, y, z), min(pants(x, y, z), leather(x, y, z))))
 U = field(union); lo, hi = (-.68, -.01, -.24), (.68, 1.84, .24); AO = (.006, .018, .045, .10)
 A = []
-def add(f, lo, hi, c, tr, mat, ao=True): m = mesh(field(f), lo, hi, c, tr, ao=AO, aoF=U if ao else None); m['mat'] = mat; A.append(m); print(f.__name__ if hasattr(f, '__name__') else '', len(m['f']))
+def add(f, lo, hi, c, tr, mat, ao=True): m = mesh(field(f), lo, hi, c, int(tr*.42) if tr else 24000, ao=AO, aoF=U if ao else None); m['mat'] = mat; A.append(m); print(f.__name__ if hasattr(f, '__name__') else '', len(m['f']))
 add(skinf, (-.68, .80, -.22), (.68, 1.50, .22), .0065, 26000, 0); add(skinf, (-.11, 1.49, -.13), (.11, 1.80, .15), .0026, 36000, 0)
 add(tunic, (-.42, .60, -.30), (.42, 1.52, .30), .006, 40000, 1); add(pants, (-.30, .20, -.24), (.30, 1.08, .24), .0072, 16000, 2); add(leather, (-.62, -.01, -.24), (.62, 1.52, .24), .005, 52000, 3)
 add(hair, (-.13, 1.55, -.20), (.13, 1.86, .15), .0032, 26000, 4, False); add(trim, (-.12, .95, -.13), (.12, 1.75, .16), .0028, 9000, 6, False)

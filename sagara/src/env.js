@@ -84,7 +84,7 @@ export function makeLandShadow(renderer) {
 }
 export const landShadow = (p) => { const inside = smoothstep(1024, 980, max(abs(p.x), abs(p.z))); return mix(1, smoothstep(-2.5, 3.5, p.y.sub(texture(T.landSh, wuv(p.xz), 0).x)), inside); };
 export const CLOUD0 = 340, CLOUD1 = 660;
-export const weather = (p) => { const w = p.add(U.wind.mul(U.time).mul(5)); return texture3Dlod(vec3(w.x.div(5200), .37, w.y.div(5200))).b.mul(.80).add(texture3Dlod(vec3(w.x.div(1500), .71, w.y.div(1500))).b.mul(.20)); };
+export const weather = (p) => { const w = p.add(U.wind.mul(U.time).mul(5)); return texture3Dlod(vec3(w.x.div(5200), .37, w.y.div(5200))).b.mul(.93).add(texture3Dlod(vec3(w.x.div(1900), .71, w.y.div(1900))).b.mul(.07)); };
 import { texture3D } from 'three/tsl';
 export const texture3Dlod = (p) => texture3D(T.noise, p, 0);
 export const cloudShadow = (p) => { const k = float(CLOUD0 + 60).sub(p.y).div(max(U.sunDir.y, .12)), c = weather(p.xz.add(U.sunDir.xz.mul(k))), th = float(1).sub(U.cover); return float(1).sub(smoothstep(th, th.add(.13), c).mul(.8)); };
@@ -94,13 +94,13 @@ export const keyShadow = (p) => landShadow(p).mul(cloudShadow(p));
 export const TOD = {
   golden: { az: 205, el: 9.5, I: 20, haze: 1.2, cover: .50, storm: 0, night: 0, wind: 1, mist: .5, exp: .58, wave: 1 },
   dawn: { az: 78, el: 5, I: 20, haze: 2.2, cover: .42, storm: 0, night: 0, wind: .6, mist: 1.3, exp: .80, wave: .7 },
-  night: { az: 238, el: 34, I: .20, haze: .7, cover: .40, storm: 0, night: 1, wind: .7, mist: 1.2, exp: 13, wave: .8 },
-  storm: { az: 215, el: 24, I: 7, haze: 3.5, cover: .70, storm: 1, night: 0, wind: 2.6, mist: 1.8, exp: .85, wave: 2.1 },
+  night: { az: 238, el: 34, I: .20, haze: .7, cover: .40, storm: 0, night: 1, wind: .7, mist: .9, exp: 10, wave: .8 },
+  storm: { az: 215, el: 24, I: 7, haze: 3.5, cover: .70, storm: 1, night: 0, wind: 2.6, mist: 1.8, exp: 1.25, wave: 2.1 },
 };
 const optical = (mu, haze) => { const r = R0 + 60, b = r * mu, t = -b + Math.sqrt(Math.max(b * b - r * r + R1 * R1, 0)), o = [0, 0, 0]; for (let i = 0; i < 24; i++) { const s = (i + .5) / 24 * t, y = Math.sqrt(r * r + s * s + 2 * b * s) - R0; o[0] += Math.exp(-y / 8000) * t / 24; o[1] += Math.exp(-y / 1200) * t / 24; o[2] += Math.max(1 - Math.abs(y - 25000) / 15000, 0) * t / 24; } return [[5.8, .65], [13.5, 1.88], [33.1, .085]].map(([a, z]) => Math.exp(-(a * o[0] + 4.4 * haze * o[1] + z * o[2]) * 1e-6)); };
 export function applyTOD(s) {
   const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180; U.sunDir.value.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
   const t = optical(Math.sin(e), s.haze), k = s.I * (1 - .82 * s.storm); U.sunCol.value.setRGB(t[0] * k, t[1] * k, t[2] * k);
   if (s.night > 0) { const n = s.night; U.sunCol.value.r *= 1 - .25 * n; U.sunCol.value.b *= 1 + .12 * n; }
-  U.skyScale.value = s.I; U.haze.value = s.haze; U.cover.value = s.cover; U.storm.value = s.storm; U.night.value = s.night; U.windAmp.value = s.wind; U.mist.value = s.mist; U.waveAmp.value = s.wave; U.lamp.value = Math.min(1, s.night + s.storm * .6 + .35);
+  U.skyScale.value = s.I * (1 - .5 * s.night); U.haze.value = s.haze; U.cover.value = s.cover; U.storm.value = s.storm; U.night.value = s.night; U.windAmp.value = s.wind; U.mist.value = s.mist; U.waveAmp.value = s.wave; U.lamp.value = Math.min(1, s.night + s.storm * .6 + .35);
 }

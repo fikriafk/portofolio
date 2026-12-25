@@ -5,8 +5,8 @@ import { U, T, CLOUD0, CLOUD1, weather, texture3Dlod, phaseHG, sky, landShadow, 
 const VENT = vec3(230, 350, -470);
 const plume = (p) => { const h = p.y.sub(VENT.y).div(420), w = vec2(U.wind.x, U.wind.y).mul(h.mul(h).mul(330).add(h.mul(90))), d = p.xz.sub(VENT.xz.add(w)), r = h.mul(150).add(26), q = p.mul(.0085).sub(vec3(U.time.mul(.012), U.time.mul(.045), 0)); return smoothstep(1, .15, length(d).div(r)).mul(smoothstep(-.02, .06, h)).mul(smoothstep(1.35, .5, h)).mul(smoothstep(.30, .72, texture3Dlod(q).r.add(texture3Dlod(q.mul(2.7)).g.mul(.25)))).mul(1.1); };
 const cumulus = (p, fine) => {
-  const h = p.y.sub(CLOUD0).div(CLOUD1 - CLOUD0), th = float(1).sub(U.cover), c0 = smoothstep(th, th.add(.24), weather(p.xz)), c = c0.mul(smoothstep(.04, .30, c0)), prof = smoothstep(0, .10, h).mul(smoothstep(c.mul(.8).add(.22), c.mul(.35).add(.05), h));
-  const w = vec3(U.wind.x, 0, U.wind.y).mul(U.time.mul(5)), q = p.add(w), b = texture3Dlod(q.mul(1 / 430)).r, base = clamp(b.sub(float(1).sub(prof.mul(c.mul(.55).add(.45)))).div(max(prof, .05)), 0, 1).mul(prof);
+  const h = p.y.sub(CLOUD0).div(CLOUD1 - CLOUD0), th = float(1).sub(U.cover), c0 = smoothstep(th, th.add(.24), weather(p.xz)), c = c0.mul(smoothstep(.16, .52, c0)), prof = smoothstep(0, .10, h).mul(smoothstep(c.mul(.8).add(.22), c.mul(.35).add(.05), h));
+  const w = vec3(U.wind.x, 0, U.wind.y).mul(U.time.mul(5)), q = p.add(w), qr = vec3(q.x.mul(.8).sub(q.z.mul(.6)), q.y, q.x.mul(.6).add(q.z.mul(.8))), b = mix(texture3Dlod(q.mul(1 / 1270)).r, texture3Dlod(qr.mul(1 / 390)).r, .5).sub(.5).mul(1.45).add(.5), base = clamp(b.sub(float(1).sub(prof.mul(c.mul(.72).add(.26)))).div(max(prof, .05)), 0, 1).mul(prof);
   if (!fine) return base; const det = texture3Dlod(q.mul(1 / 96).add(vec3(0, U.time.mul(-.006), 0))).g; return clamp(base.sub(det.mul(.36).mul(base.oneMinus())), 0, 1);
 };
 const dens = (p, fine) => cumulus(p, fine).mul(.040);
@@ -41,4 +41,4 @@ export function volumetrics(dir, dist, q) {
     return vec4(Lm, Tm);
   }); return body();
 }
-export const stars = (d) => { const c = d.mul(190), i = floor(c), f = fract(c).sub(.5), h = fract(sin(dot(i, vec3(127.1, 311.7, 74.7))).mul(43758.5453)), s = smoothstep(.16, .0, length(f)).mul(smoothstep(.9965, 1, h)).mul(smoothstep(.02, .3, d.y)), cs = dot(d, U.sunDir), disc = smoothstep(.99985, .99993, cs).mul(max(U.sunCol, vec3(.02))).mul(mix(28, 3.2, U.night)).mul(U.storm.oneMinus()), halo = pow(max(cs, 0), 900).mul(.10).mul(U.night); return vec3(s).mul(.035).mul(U.night).add(disc).add(U.sunCol.mul(halo)); };
+export const stars = (d) => { const c = d.mul(130), i = floor(c), f = fract(c).sub(.5), h = fract(sin(dot(i, vec3(127.1, 311.7, 74.7))).mul(43758.5453)), s = smoothstep(.30, .0, length(f)).mul(smoothstep(.9935, 1, h)).mul(smoothstep(.02, .3, d.y)), cs = dot(d, U.sunDir), disc = smoothstep(.99985, .99993, cs).mul(max(U.sunCol, vec3(.02))).mul(mix(28, 3.2, U.night)).mul(U.storm.oneMinus()), halo = pow(max(cs, 0), 900).mul(.10).mul(U.night); return vec3(s).mul(.10).mul(U.night).add(disc).add(U.sunCol.mul(halo)); };
