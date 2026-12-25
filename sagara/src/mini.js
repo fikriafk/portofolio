@@ -1,7 +1,7 @@
 // "Fast" path for laptops with integrated graphics. One forward pass straight to the canvas: no lights, no shadow cascades, no
 // post chain. Terrain light, seabed colour and the cloudy sky are baked on the GPU once per time of day and then only looked up.
 import * as THREE from 'three/webgpu';
-import { Fn, uniform, uv, vec2, vec3, vec4, float, texture, varying, positionWorld as P, positionLocal, normalWorld, cameraPosition, cameraWorldMatrix, normalize, dot, max, min, mix, exp, pow, sqrt, abs, sin, cos, atan, smoothstep, clamp, reflect, length, output, renderOutput, luminance, faceDirection } from 'three/tsl';
+import { Fn, uniform, uv, vec2, vec3, vec4, float, texture, varying, positionWorld as P, positionLocal, normalWorld, cameraPosition, cameraWorldMatrix, normalize, dot, max, min, mix, exp, pow, sqrt, abs, sin, cos, atan, smoothstep, clamp, reflect, length, output, renderOutput, luminance, faceDirection, int, If, Loop, screenUV } from 'three/tsl';
 import { U, T, N, WORLD, wuv, sky, landShadow, cloudShadow, texture3Dlod } from './env.js';
 import { L, nrh } from './mat.js';
 import { volumetrics, stars } from './world/clouds.js';
@@ -15,7 +15,7 @@ export const amb = (n, z = zenF(), h = hzF()) => h.mul(abs(n.y).oneMinus().mul(.
 const look = (c) => { let o = renderOutput(vec4(c.mul(EXP), 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb; const l = luminance(o), nk = U.night.mul(smoothstep(.12, .02, o.r.sub(o.b))); o = mix(vec3(l), o, mix(1.16, .62, nk)); o = mix(o, vec3(l).mul(vec3(.80, .98, 1.28)), nk.mul(.42)); return mix(o, o.mul(o).mul(float(3).sub(o.mul(2))), .55); };
 const enc = (c) => sqrt(clamp(c.mul(EXP).div(RANGE), 0, 1)), dec = (c) => c.mul(c).mul(RANGE).div(EXP);
 // aerial perspective, evaluated per vertex
-const seg = P.sub(U.camPos), segL = length(seg), fTr = varying(exp(vec3(5.8e-6, 13.5e-6, 33.1e-6).mul(2).add(vec3(2.4e-5).mul(U.haze)).add(vec3(1.6e-4).mul(U.storm)).add(vec3(4e-5).mul(U.mist)).mul(segL).negate())), fInF = once(() => varying(sky(normalize(vec3(seg.x, max(seg.y, segL.mul(.012)), seg.z))).mul(.92)));
+const seg = P.sub(U.camPos), segL = length(seg), fTr = varying(exp(vec3(5.8e-6, 13.5e-6, 33.1e-6).mul(2).add(vec3(2.4e-5).mul(U.haze)).add(vec3(1.6e-4).mul(U.storm)).add(vec3(5.5e-5).mul(U.mist)).mul(segL).negate())), fInF = once(() => varying(sky(normalize(vec3(seg.x, max(seg.y, segL.mul(.012)), seg.z))).mul(.92).add(U.sunCol.mul(vec3(1, .86, .62)).mul(pow(max(dot(seg.div(max(segL, .01)), U.sunDir), 0), 6)).mul(U.mist.mul(.05).add(.02)))));
 const finishF = once(() => vec4(look(output.rgb.mul(fTr).add(fInF().mul(fTr.oneMinus()))), output.a));
 
 // --- hero silhouette seen from the sun, projected on whatever lies behind
@@ -63,7 +63,7 @@ export function makeDome(scene) {
 export function terrainMini() {
   const m = new THREE.MeshBasicNodeMaterial(), nn = varying(texture(T.texN, wuv(P.xz), 0).xy.mul(255 / 127).sub(128 / 127)), dist = P.distance(cameraPosition);
   m.colorNode = Fn(() => {
-    const t = texture(litRT.texture, wuv(P.xz)), w = smoothstep(.35, .65, abs(nn.x).div(abs(nn.x).add(abs(nn.y)).add(1e-4))), st = t.a, a = nrh(L.sand, P.xz.mul(.42)), b = nrh(L.basalt, P.zy.mul(vec2(.115, -.115))), c = nrh(L.basalt, P.xy.mul(vec2(.115, -.115)));
+    const t = texture(litRT.texture, wuv(P.xz)), w = smoothstep(.35, .65, abs(nn.x).div(abs(nn.x).add(abs(nn.y)).add(1e-4))), st = t.a, gr = smoothstep(.0, .06, t.g.sub(t.r)), a0 = nrh(L.sand, P.xz.mul(.27)), a1 = nrh(gr.greaterThan(.5).select(int(L.moss), int(L.sand)), P.xz.mul(1.35)), nk = smoothstep(30, 5, dist), a = vec3(a0.xy.mul(.6).add(a1.xy.mul(nk.mul(1.1))), mix(a0.z.mul(.5).add(.28), a1.z.mul(1.15).sub(.04), nk.mul(.8))), b = nrh(L.basalt, P.zy.mul(vec2(.115, -.115))), c = nrh(L.basalt, P.xy.mul(vec2(.115, -.115)));
     const s = mix(c, b, w), h = mix(a.z.mul(.85).add(.58), s.z.mul(1.15).add(.38), st), g = mix(dot(a.xy, U.sunDir.xz).mul(.30), s.y.mul(.42), st), f = mix(1, .55, smoothstep(40, 700, dist));
     return dec(t.rgb).mul(mix(float(1), max(h.sub(g), .25), f)).mul(heroShadow(P));
   })(); return m;
@@ -84,13 +84,30 @@ export function oceanMini(P0, a, b) {      // P0: undisplaced position with heig
     return mix(c, U.sunCol.mul(sh).mul(max(S.y.add(.12), .1)).mul(.55).add(z.mul(1.7)).mul(.80), foam.mul(.92));
   })();
 }
-// frame: one silhouette pass, one forward pass
+// Final image: the 3D frame is drawn at the floating resolution, then sharpened to the canvas with glow, speed blur and grade.
+function makeFinal(renderer) {
+  const rt = new THREE.RenderTarget(8, 8, { samples: 4, depthBuffer: true }), b1 = new THREE.RenderTarget(8, 8, { depthBuffer: false }), b2 = b1.clone(), px = uniform(new THREE.Vector2()), bp = uniform(new THREE.Vector2()), speed = uniform(0), quad = (f) => { const m = new THREE.NodeMaterial(); m.fragmentNode = f; return new THREE.QuadMesh(m); };
+  for (const t of [rt, b1, b2]) t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter;
+  const S = (t, u) => texture(t.texture, u, 0).rgb, bright = quad(Fn(() => { const u = screenUV, e = px.mul(1.5), c = S(rt, u.add(vec2(e.x, e.y))).add(S(rt, u.add(vec2(e.x.negate(), e.y)))).add(S(rt, u.add(vec2(e.x, e.y.negate())))).add(S(rt, u.sub(e))).mul(.25), l = max(c.r, max(c.g, c.b)); return vec4(c.mul(smoothstep(.70, 1, l)), 1); })());
+  const blur = (t, d) => quad(Fn(() => { const u = screenUV, o = S(t, u).mul(.20).toVar(); for (const [k, w] of [[1.5, .18], [3.6, .13], [6.2, .09]]) { const e = d.mul(bp).mul(k); o.addAssign(S(t, u.add(e)).add(S(t, u.sub(e))).mul(w)); } return vec4(o, 1); })()), bh = blur(b1, vec2(1.6, 0)), bv = blur(b2, vec2(0, 1.6));
+  const fin = quad(Fn(() => {
+    const u = screenUV, d = u.sub(.5), r2 = dot(d, d), c = S(rt, u).toVar(), e = px;
+    const s = S(rt, u.add(vec2(e.x, 0))).add(S(rt, u.sub(vec2(e.x, 0)))).add(S(rt, u.add(vec2(0, e.y)))).add(S(rt, u.sub(vec2(0, e.y)))).mul(.25); c.addAssign(clamp(c.sub(s), -.12, .12).mul(.55));
+    If(speed.greaterThan(.02), () => { const k = speed.mul(smoothstep(.035, .30, r2)).mul(.13), a = c.toVar(); for (let i = 1; i < 6; i++) a.addAssign(S(rt, u.sub(d.mul(k.mul(i / 5))))); c.assign(a.div(6)); });
+    c.assign(max(c, 0)); const g = S(b1, u); c.assign(c.oneMinus().mul(min(g.mul(vec3(1.05, .95, .80)).mul(.55), .9).oneMinus()).oneMinus());
+    const l = luminance(c), day = U.night.oneMinus(); c.assign(c.mul(mix(vec3(1), mix(vec3(.90, .99, 1.08), vec3(1.05, 1.0, .93), smoothstep(.12, .62, l)), day.mul(.85)))); c.assign(mix(vec3(luminance(c)), c, 1.08));
+    return vec4(c.mul(float(1.03).sub(r2.mul(.42))), 1);
+  })());
+  return { rt, speed, setSize(w, h) { if (rt.width === w && rt.height === h) return; rt.setSize(w, h); const a = Math.max(1, w >> 2), b = Math.max(1, h >> 2); b1.setSize(a, b); b2.setSize(a, b); px.value.set(1 / w, 1 / h); bp.value.set(1 / a, 1 / b); }, run(out) { for (const [t, q] of [[b1, bright], [b2, bh], [b1, bv]]) { renderer.setRenderTarget(t); q.render(renderer); } renderer.setRenderTarget(out); fin.render(renderer); } };
+}
+// frame: one silhouette pass, one forward pass, one small image pass
 export function makeMini(renderer, scene, camera, G) {
   const heroes = [G.d.g, G.r.g, ...scene.children.filter((o) => o.userData.scarf)], cam = new THREE.OrthographicCamera(-SIL / 2, SIL / 2, SIL / 2, -SIL / 2, 1, 160), white = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); white.colorNode = vec3(1); cam.layers.set(1); for (const h of heroes) h.traverse((o) => o.layers.enable(1));
-  const E = Object.fromEntries(['exposure', 'focus', 'bokeh', 'range', 'speed', 'flash'].map((k) => [k, { value: 0 }])), c = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
-  return { E, render() {
+  const F = makeFinal(renderer), E = Object.fromEntries(['exposure', 'focus', 'bokeh', 'range', 'speed', 'flash'].map((k) => [k, { value: 0 }])), c = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
+  return { E, F, setSize: F.setSize, render() {
+    const sp = G.st === 'fly' || G.st === 'land' ? Math.min(1, Math.max(0, (G.v - 17) / 38)) : 0; F.speed.value += (sp - F.speed.value) * .08;
     camera.updateMatrixWorld(); U.camPos.value.setFromMatrixPosition(camera.matrixWorld);
     const d = G.d.pos, r = G.r.pos; c.copy(r); if (d.distanceTo(r) < 15) c.lerp(d, .6); c.y += 1; cam.position.copy(c).addScaledVector(U.sunDir.value, 70); cam.up.set(0, 1, 0); cam.lookAt(c); cam.updateMatrixWorld(); cam.matrixWorld.extractBasis(x, y, z); sil.c.value.copy(c); sil.x.value.copy(x); sil.y.value.copy(y);
-    const o = renderer.getRenderTarget(); scene.overrideMaterial = white; renderer.setRenderTarget(silRT); renderer.render(scene, cam); scene.overrideMaterial = null; renderer.setRenderTarget(o); renderer.render(scene, camera);
+    const o = renderer.getRenderTarget(); scene.overrideMaterial = white; renderer.setRenderTarget(silRT); renderer.render(scene, cam); scene.overrideMaterial = null; renderer.setRenderTarget(F.rt); renderer.render(scene, camera); F.run(o);
   } };
 }

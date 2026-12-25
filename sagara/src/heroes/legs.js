@@ -20,7 +20,7 @@ export class Leg {
 // Gait: phase-driven swings; stance feet stay where they landed.
 export class Gait {
   constructor(legs, ph, ground, o) { Object.assign(this, { legs, ph, ground, o }); this.phase = 0; this.steps = []; }
-  reset(group) { for (const l of this.legs) { l.pos.copy(l.end).applyMatrix4(group.matrixWorld); l.pos.y = this.ground(l.pos.x, l.pos.z, l.n) + l.end.y; l.swing = false; l.t = 1; l.ready = true; } }
+  reset(group) { for (const l of this.legs) { l.ank = null; l.pitch = 0; l.pos.copy(l.end).applyMatrix4(group.matrixWorld); l.pos.y = this.ground(l.pos.x, l.pos.z, l.n) + l.end.y; l.swing = false; l.t = 1; l.ready = true; } }
   update(dt, group, vel, yawRate) {
     const o = this.o, sp = Math.hypot(vel.x, vel.z), mv = sp > .12 || Math.abs(yawRate) > .25, stride = o.stride(sp), rate = mv ? Math.max(sp / stride, Math.abs(yawRate) * .55, .4) : 0, duty = o.duty(sp); this.phase = (this.phase + rate * dt) % 1; this.steps.length = 0;
     this.legs.forEach((l, i) => {
@@ -28,9 +28,12 @@ export class Gait {
       const err = Math.hypot(home.x - l.pos.x, home.z - l.pos.z);
       if (!l.swing && (inSw && !l.done || err > o.max || (!mv && err > o.idle && !this.legs.some((k) => k.swing)))) { l.swing = true; l.t = 0; l.from.copy(l.pos); l.dur = mv && rate ? sw / rate : o.idleT; l.auto = !inSw; l.done = true; } if (!inSw) l.done = false;
       if (l.swing) {
-        l.t = Math.min(1, l.t + dt / Math.max(l.dur, .08)); const ahead = mv ? (1 - l.t) * l.dur + duty / Math.max(rate, .01) * .5 : 0; l.to.copy(home).addScaledVector(vel, Math.min(ahead, .6)); if (yawRate) { const cx = group.position.x, cz = group.position.z, an = yawRate * Math.min(ahead, .5), x = l.to.x - cx, z = l.to.z - cz; l.to.x = cx + x * Math.cos(an) + z * Math.sin(an); l.to.z = cz + z * Math.cos(an) - x * Math.sin(an); }
-        const g = this.ground(l.to.x, l.to.z, l.n) + l.end.y, s = smooth(l.t), h = Math.sin(Math.PI * Math.pow(l.t, .8)) * o.lift(sp); l.pos.set(l.from.x + (l.to.x - l.from.x) * s, l.from.y + (g - l.from.y) * s + h, l.from.z + (l.to.z - l.from.z) * s); l.pitch = (l.t < .5 ? .75 * Math.sin(l.t * 2 * Math.PI) : -.32 * Math.sin((l.t - .5) * 2 * Math.PI)) * Math.min(1, sp / 2) * o.toe; l.lift = h; if (l.t >= 1) { l.swing = false; l.pitch = 0; l.lift = 0; this.steps.push(l); }
-      } else l.pitch = mv && p > .82 ? (p - .82) / .18 * .42 * o.toe * Math.min(1, sp / 2) : damp(l.pitch, 0, 14, dt);
+        l.t = Math.min(1, l.t + dt / Math.max(l.dur, .08)); const ahead = mv ? (1 - l.t) * l.dur + duty / Math.max(rate, .01) * (o.lead || .5) : 0; l.to.copy(home).addScaledVector(vel, Math.min(ahead, .6)); if (yawRate) { const cx = group.position.x, cz = group.position.z, an = yawRate * Math.min(ahead, .5), x = l.to.x - cx, z = l.to.z - cz; l.to.x = cx + x * Math.cos(an) + z * Math.sin(an); l.to.z = cz + z * Math.cos(an) - x * Math.sin(an); }
+        const g = this.ground(l.to.x, l.to.z, l.n) + l.end.y, s = smooth(l.t), h = Math.sin(Math.PI * Math.pow(l.t, .8)) * o.lift(sp); l.pos.set(l.from.x + (l.to.x - l.from.x) * s, l.from.y + (g - l.from.y) * s + h, l.from.z + (l.to.z - l.from.z) * s); if (o.biped) l.pitch = o.swing(l.t, sp); else l.pitch = (l.t < .5 ? .75 * Math.sin(l.t * 2 * Math.PI) : -.32 * Math.sin((l.t - .5) * 2 * Math.PI)) * Math.min(1, sp / 2) * o.toe; l.lift = h; if (l.t >= 1) { l.swing = false; if (!o.biped) l.pitch = 0; l.lift = 0; this.steps.push(l); }
+      } else if (o.biped) l.pitch = mv ? o.stance((p - sw) / duty, sp) : damp(l.pitch, 0, 12, dt); else l.pitch = mv && p > .82 ? (p - .82) / .18 * .42 * o.toe * Math.min(1, sp / 2) : damp(l.pitch, 0, 14, dt);
+      if (o.biped) {      // roll over heel and ball: the ankle moves, the contact point does not
+        const th = l.pitch, C = Math.cos(th), S = Math.sin(th), z = th > 0 ? -.13 : .055, y = l.end.y, f = b.set(0, 0, 1).transformDirection(group.matrixWorld); (l.ank ??= v()).copy(l.pos).addScaledVector(f, y * S + z * C - z); l.ank.y += y * C - z * S - y;
+      }
     });
   }
 }

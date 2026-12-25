@@ -92,7 +92,7 @@ export const keyShadow = (p) => landShadow(p).mul(cloudShadow(p));
 
 // ---- times of day. The key is one directional light: sun, or moon at night.
 export const TOD = {
-  day: { az: 72, el: 43, I: 20, haze: .75, cover: .50, storm: 0, night: 0, wind: 1, mist: .22, exp: .29, wave: .85 },
+  day: { az: 64, el: 35, I: 20, haze: .75, cover: .50, storm: 0, night: 0, wind: 1, mist: .22, exp: .40, wave: .85 },
   golden: { az: 205, el: 9.5, I: 20, haze: 1.2, cover: .50, storm: 0, night: 0, wind: 1, mist: .5, exp: .58, wave: 1 },
   dawn: { az: 78, el: 5, I: 20, haze: 2.2, cover: .42, storm: 0, night: 0, wind: .6, mist: 1.3, exp: .80, wave: .7 },
   night: { az: 238, el: 34, I: .20, haze: .7, cover: .40, storm: 0, night: 1, wind: .7, mist: .9, exp: 10, wave: .8 },

@@ -6,6 +6,7 @@ import { deckAt, DECKS } from '../world/village.js';
 import { Dragon } from '../heroes/dragon.js';
 import { Raka } from '../heroes/raka.js';
 import { damp, clamp, smooth } from '../heroes/legs.js';
+import { Airs } from './airs.js';
 import { Particles } from './particles.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dirOf = (y, p, o) => o.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)), UP = V(0, 1, 0), t1 = V(), t2 = V(), t3 = V(), t4 = V();
@@ -13,15 +14,15 @@ const BODY = 1.86, FALLS = V(-70, 0, -128);
 export class Play {
   static async load(scene, W, snd, url = {}, base = './baked/') {
     const p = new Play(); Object.assign(p, { W, snd, scene }); const gd = (x, z, n) => { n && normalAt(x, z, .5, n); return Math.max(height(x, z), -1.4); }, gr = (x, z, n) => { const h = height(x, z), d = deckAt(x, z); if (d > h && d < p.ry + .7) { n && n.set(0, 1, 0); return d; } n && normalAt(x, z, .3, n); return h; };
-    p.ry = 5; p.gr = gr; p.gd = gd; [p.d, p.r] = await Promise.all([Dragon.load(scene, url.sagara || base + 'sagara.glb', gd), Raka.load(scene, url.raka || base + 'raka.glb', gr)]); p.fx = new Particles(scene, W.q);
+    p.ry = 5; p.gr = gr; p.gd = gd; [p.d, p.r] = await Promise.all([Dragon.load(scene, url.sagara || base + 'sagara.glb', gd), Raka.load(scene, url.raka || base + 'raka.glb', gr)]); p.fx = new Particles(scene, W.q); p.air2 = new Airs(scene);
     Object.assign(p, { st: 'walk', t: 0, k: {}, camYaw: -1.9, camPitch: -.10, arm: 4.3, mix: 0, piv: V(), shake: 0, fov: 55, v: 0, g: 0, aimP: 0, vy: 0, ground: true, land: null, msg: '', idleT: 0, time: 0, wetness: 0, cam: V(), look: V(), airT: 0, dspd: 0, stuck: 0 });
     p.r.place(262, 318, -1.9); p.d.place(268.5, 325, -2.35); p.ry = p.r.pos.y; p.piv.copy(p.r.pos).add(V(0, 1.5, 0)); p.update(1 / 60); return p;
   }
   // --- commands
   near() { return Math.hypot(this.r.pos.x - this.d.pos.x, this.r.pos.z - this.d.pos.z) < 6.5; }
   interact() { if (this.st === 'walk' && this.near() && this.ground) { this.st = 'mount'; this.t = 0; this.from = this.r.pos.clone(); this.fromYaw = this.r.yaw; const s = t1.set(Math.cos(this.d.yaw), 0, -Math.sin(this.d.yaw)); this.side = Math.sign(s.dot(t2.copy(this.r.pos).sub(this.d.pos))) || 1; } else if (this.st === 'ride' && this.dspd < 1) { this.st = 'dismount'; this.t = 0; this.side = this.spotFree(1) ? 1 : -1; } }
-  toggleFlight() { this.st === 'ride' ? this.takeoff() : this.st === 'fly' && this.beginLanding(); }
-  command(s) { s = s.trim().toLowerCase(); if (s === 'fly') this.st === 'ride' ? this.takeoff() : this.note(this.st === 'walk' ? 'Mount Sagara first' : ''); else if (s === 'land') this.st === 'fly' ? this.beginLanding() : this.note(''); }
+  toggleFlight() { if (this.st === 'mount') { this.queued = true; return; } this.st === 'ride' ? this.takeoff() : this.st === 'fly' && this.beginLanding(); }
+  command(s) { s = s.trim().toLowerCase(); if (s === 'fly' && this.st === 'mount') this.queued = true; else if (s === 'fly') this.st === 'ride' ? this.takeoff() : this.note(this.st === 'walk' ? 'Mount Sagara first' : ''); else if (s === 'land') this.st === 'fly' ? this.beginLanding() : this.note(''); }
   note(m) { this.msg = m; this.msgT = 2.6; }
   takeoff() { this.st = 'takeoff'; this.t = 0; this.burst = false; this.y0 = this.d.pos.y; }
   sidePos(s, o, d = 1.75, f = 1.15) { return o.set(this.d.pos.x + Math.cos(this.d.yaw) * s * d + Math.sin(this.d.yaw) * f, 0, this.d.pos.z - Math.sin(this.d.yaw) * s * d + Math.cos(this.d.yaw) * f); }
@@ -42,11 +43,11 @@ export class Play {
   // --- per-frame
   update(dt) {
     dt = Math.min(dt, .05); this.time += dt; this.t += dt; this.msgT = (this.msgT || 0) - dt; if (this.msgT < 0) this.msg = ''; this.idleM = (this.idleM || 0) + dt; const d = this.d, r = this.r, on = this.st;
-    (this['s_' + on] || this[on]).call(this, dt); if (r.ride < .5) this.ry = r.pos.y; this.fxStep(dt); this.camera(dt); this.fx.update(dt); U.hero.value.copy(d.pos);
+    (this['s_' + on] || this[on]).call(this, dt); if (r.ride < .5) this.ry = r.pos.y; this.fxStep(dt); this.camera(dt); this.fx.update(dt); this.air2.update(dt, this); U.hero.value.copy(d.pos);
   }
   foot(dt, input = true) {
-    const r = this.r, w = t1, l = input ? this.wish(w) : 0, run = this.k.ShiftLeft || this.k.ShiftRight, sp = l ? (run ? 5.6 : 1.75) : 0, k = this.ground ? (l ? 7 : 9) : 1.6; r.vel.x = damp(r.vel.x, w.x * sp, k, dt); r.vel.z = damp(r.vel.z, w.z * sp, k, dt); if (!l && Math.hypot(r.vel.x, r.vel.z) < .06) r.vel.x = r.vel.z = 0;
-    if (l) { const e = wrap(Math.atan2(w.x, w.z) - r.yaw), o = r.yaw; r.yaw += e * (1 - Math.exp(-9 * dt)); r.yawRate = wrap(r.yaw - o) / dt * .3; } else r.yawRate = 0;
+    const r = this.r, w = t1, l = input ? this.wish(w) : 0, run = this.k.ShiftLeft || this.k.ShiftRight, e0 = l ? wrap(Math.atan2(w.x, w.z) - r.yaw) : 0, sp = l ? (run ? 5.6 : 1.6) * clamp(Math.cos(e0) * 1.4, .12, 1) : 0, k = this.ground ? (l ? (run ? 3.6 : 5.5) : 7) : 1.2, hx = this.ground ? Math.sin(r.yaw) : w.x, hz = this.ground ? Math.cos(r.yaw) : w.z; r.vel.x = damp(r.vel.x, hx * sp, k, dt); r.vel.z = damp(r.vel.z, hz * sp, k, dt); if (this.ground && l) { const v = Math.hypot(r.vel.x, r.vel.z), t = 1 - Math.exp(-10 * dt); r.vel.x += (hx * v - r.vel.x) * t; r.vel.z += (hz * v - r.vel.z) * t; } if (!l && Math.hypot(r.vel.x, r.vel.z) < .06) r.vel.x = r.vel.z = 0;
+    if (l) { const e = wrap(Math.atan2(w.x, w.z) - r.yaw), o = r.yaw; r.yaw += clamp(e * (1 - Math.exp(-8 * dt)), -7 * dt, 7 * dt); r.yawRate = wrap(r.yaw - o) / dt * .3; } else r.yawRate = 0;
     const nx = r.pos.x + r.vel.x * dt, nz = r.pos.z + r.vel.z * dt, g0 = this.gr(r.pos.x, r.pos.z), g1 = this.gr(nx, nz), dl = Math.hypot(nx - r.pos.x, nz - r.pos.z); if (g1 > -.75 && (g1 - g0) < Math.max(dl * 1.25, .02) + (this.ground ? .25 * (deckAt(nx, nz) > -1e8) : 9)) { r.pos.x = nx; r.pos.z = nz; } else { r.vel.x *= .5; r.vel.z *= .5; }
     this.pushRocks(r.pos, .9, .75); // Sagara's body is solid
     const d = this.d, c = Math.cos(d.yaw), s = Math.sin(d.yaw), X = r.pos.x - d.pos.x, Z = r.pos.z - d.pos.z, u = X * c - Z * s, f = X * s + Z * c, q = clamp(f, -4.5, 2.6), D = Math.hypot(u, f - q); if (D < 1.25 && input) { const m = 1.25 / Math.max(D, .01), U_ = u * m, F = q + (f - q) * m; r.pos.x = d.pos.x + U_ * c + F * s; r.pos.z = d.pos.z - U_ * s + F * c; }
@@ -59,13 +60,34 @@ export class Play {
     const c = this.time % 23, h = t2.copy(r.pos); h.y += 1.5; if (c < 13 || this.follow) this.lookAt(h); else if (c < 17) d.lookT.set(.75, -.25); else if (c < 20) d.lookT.set(-.2, .75); else this.lookAt(h); d.open = damp(d.open, c > 20 && c < 22.3 && !this.follow && D > 5 ? .42 : 0, 2, dt); d.amp = damp(d.amp, 0, 3, dt); d.crouch = damp(d.crouch, 0, 3, dt); d.fly = 0; d.update(dt); r.lookT.set(clamp(wrap(this.camYaw - r.yaw), -.9, .9) * (Math.hypot(r.vel.x, r.vel.z) < .2 ? .7 : .35), clamp(-this.camPitch, -.4, .4) * .5); r.update(dt, this.windV());
   }
   windV() { return t4.set(U.wind.value.x, 0, U.wind.value.y).multiplyScalar(2.6 * U.windAmp.value); }
-  mount(dt) {     // step to the shoulder, hand on the harness, swing up
-    const d = this.d, r = this.r, t = this.t, A = .75, L = 1.25; this.steerGround(null, 0, dt); d.crouch = damp(d.crouch, t < A + L ? .95 : 0, 4, dt); d.open = damp(d.open, 0, 3, dt); d.amp = damp(d.amp, 0, 4, dt); this.lookAt(t2.copy(r.pos), .7); d.update(dt); const p = this.sidePos(this.side, V()), q = new THREE.Quaternion(), s = this.seat(V(), q); p.y = this.gr(p.x, p.z);
-    if (t < A) { const f = smooth(t / A), o = r.pos.clone(); r.pos.lerpVectors(this.from, p, f); r.pos.y = this.gr(r.pos.x, r.pos.z); r.vel.copy(r.pos).sub(o).divideScalar(dt); r.vel.y = 0; r.yaw = this.fromYaw + wrap(d.yaw - this.side * 1.2 - this.fromYaw) * f; } else { const f = clamp((t - A) / L, 0, 1), e = smooth(f); r.vel.set(0, 0, 0); r.yawRate = 0; r.climb = Math.sin(Math.PI * clamp(f * 1.35, 0, 1)); r.legW = 1 - smooth(f * 4); r.ride = smooth((f - .3) / .7); r.pos.lerpVectors(p, s, e); r.pos.y += Math.sin(Math.PI * e) * .42; r.yaw = d.yaw - this.side * 1.2 * (1 - e); r.g.position.copy(r.pos); r.g.quaternion.setFromAxisAngle(UP, r.yaw).slerp(q, e); r.grip = d.grips(); if (f >= 1) { this.st = 'ride'; this.t = 0; r.climb = 0; r.ride = 1; this.snd?.voice(); } } r.update(dt, this.windV());
+  // climbing on and off share one timeline: hands to the harness, near foot on the foreleg, hips up, far leg over the back, settle
+  climbPose(u, dt) {
+    const d = this.d, r = this.r, sd = this.side, q = new THREE.Quaternion(), s = this.seat(V(), q), L = (x, y, z) => V(x * sd, y, z).applyQuaternion(q).add(s), g = this.stand(V()), P = [g, g.clone().lerp(L(.8, 0, 0).setY(g.y), .55), L(.60, -.40, -.04), L(.17, .20, -.10), s], T = [0, .34, .88, 1.32, 1.75];
+    let i = 0; while (i < 3 && u > T[i + 1]) i++; const h = T[i + 1] - T[i], f = clamp((u - T[i]) / h, 0, 1), f2 = f * f, f3 = f2 * f, tan = (k) => k <= 0 || k >= 4 ? V() : P[k + 1].clone().sub(P[k - 1]).divideScalar(T[k + 1] - T[k - 1]);
+    r.pos.set(0, 0, 0).addScaledVector(P[i], 2 * f3 - 3 * f2 + 1).addScaledVector(tan(i), (f3 - 2 * f2 + f) * h).addScaledVector(P[i + 1], -2 * f3 + 3 * f2).addScaledVector(tan(i + 1), (f3 - f2) * h);
+    const turn = 1 - smooth((u - .55) / .95), e = smooth((u - .85) / .8), bump = (a, b, c, k) => smooth((u - a) / (b - a)) * (1 - smooth((u - c) / (k - c))); r.yaw = d.yaw - sd * 1.5708 * turn; r.ride = smooth((u - 1.0) / .7); r.bow = bump(.05, .5, 1.25, 1.75); r.land = bump(0, .28, .34, .7) * .75; r.climb = 0; r.legW = 0; r.vel.set(0, 0, 0); r.yawRate = 0;
+    r.g.position.copy(r.pos); r.g.quaternion.setFromAxisAngle(UP, r.yaw).slerp(q, e); r.g.updateMatrixWorld(true);
+    // feet: near one steps on the foreleg, far one pushes off and swings over behind the saddle
+    const nf = sd > 0 ? 0 : 1, home = (k) => { const o = r.legs[k].end.clone().applyAxisAngle(UP, d.yaw - sd * 1.5708).add(g); o.y = this.gr(o.x, o.z) + r.legs[k].end.y; return o; }, path = (K, u) => { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], f = smooth((u - a[0]) / (b[0] - a[0])); return a[1].clone().lerp(b[1], f).add(V(0, (b[2] || 0) * Math.sin(Math.PI * f), 0)); };
+    const near = home(nf), far = home(1 - nf), step = L(.66, -.12, -.12), feet = []; feet[nf] = { p: path([[.10, near], [.44, step, .16], [1.6, step]], u), w: 1 - smooth((u - 1.22) / .4) }; feet[1 - nf] = { p: path([[.50, far], [.86, L(.74, .22, -.55)], [1.12, L(.22, 1.12, -.62)], [1.40, L(-.50, .82, -.30)], [1.7, L(-.52, .40, .0)]], u), w: 1 - smooth((u - 1.42) / .3), r: bump(.42, .6, 1.2, 1.5) * .7 };
+    r.grip = d.grips(); const hd = smooth(u / .3); r.pose = { feet, hands: [hd, hd] }; d.roll = damp(d.roll, -sd * .055 * bump(.4, .8, 1.2, 1.6), 9, dt);
+  }
+  stand(o) { const d = this.d, s = this.seat(V(), new THREE.Quaternion()); o.set(s.x + Math.cos(d.yaw) * this.side * 1.28, 0, s.z - Math.sin(d.yaw) * this.side * 1.28); o.y = this.gr(o.x, o.z); return o; }
+  mount(dt) {     // walk up to the shoulder, then climb
+    const d = this.d, r = this.r; this.steerGround(null, 0, dt); const up = this.mu != null; d.crouch = damp(d.crouch, up && this.mu > 1.5 ? .25 : .95, up ? 4 : 2.6, dt); d.open = damp(d.open, 0, 3, dt); d.amp = damp(d.amp, 0, 4, dt); this.lookAt(t2.copy(r.pos), .75); d.update(dt);
+    if (!up) {
+      const p = this.stand(V()), dx = p.x - r.pos.x, dz = p.z - r.pos.z, D = Math.hypot(dx, dz), face = d.yaw - this.side * 1.5708, v = Math.min(2.6, D * 3.4), go = D > .35 ? Math.atan2(dx, dz) : face, e = wrap(go - r.yaw), o = r.yaw; r.yaw += clamp(e * (1 - Math.exp(-7 * dt)), -5 * dt, 5 * dt); r.yawRate = wrap(r.yaw - o) / dt * .3; const k = 1 - Math.exp(-8 * dt); r.vel.x += (dx / Math.max(D, .01) * v - r.vel.x) * k; r.vel.z += (dz / Math.max(D, .01) * v - r.vel.z) * k; r.vel.y = 0; r.pos.x += r.vel.x * dt; r.pos.z += r.vel.z * dt; r.pos.y = damp(r.pos.y, this.gr(r.pos.x, r.pos.z), 16, dt);
+      if ((D < .07 && Math.abs(wrap(face - r.yaw)) < .2) || this.t > 5) { this.mu = 0; this.p0 = r.pos.clone().sub(p); this.y0r = wrap(r.yaw - face); }
+    } else {
+      this.mu += dt; const u = this.mu; this.climbPose(u, dt); const k = 1 - smooth(u / .3); r.pos.addScaledVector(this.p0, k); r.g.position.copy(r.pos); r.yaw += this.y0r * k; if (u >= 1.75) { this.mu = null; this.st = 'ride'; this.t = 0; r.pose = null; r.bow = r.land = 0; r.ride = 1; this.snd?.voice(); if (this.queued) { this.queued = false; this.takeoff(); } }
+    } r.update(dt, this.windV());
   }
   rider(dt) { const d = this.d, r = this.r, q = new THREE.Quaternion(), p = this.seat(V(), q); r.ride = 1; r.legW = 0; r.lean = damp(r.lean, clamp(d.roll, -1, 1) + d.yawRate * -.12, 5, dt); r.tuck = damp(r.tuck, Math.max(d.tuck, clamp((this.v - 34) / 26, 0, .6)), 4, dt); r.g.position.copy(p); r.g.quaternion.copy(q); r.pos.copy(p); r.vel.copy(d.vel); r.grip = d.grips(); r.lookT.set(clamp(wrap(this.camYaw - d.yaw), -1, 1) * .7, clamp(-this.camPitch - d.pitch, -.4, .4) * .4); r.update(dt, this.windV()); }
   ride(dt) { const d = this.d, l = this.wish(t1); this.steerGround(l ? Math.atan2(t1.x, t1.z) : null, l ? (this.k.ShiftLeft ? 7.6 : 2.7) : 0, dt); d.crouch = damp(d.crouch, 0, 3, dt); d.open = damp(d.open, 0, 2.4, dt); d.amp = damp(d.amp, 0, 4, dt); d.fly = damp(d.fly, 0, 5, dt); d.flare = damp(d.flare, 0, 4, dt); d.roll = damp(d.roll, 0, 5, dt); d.pitch = damp(d.pitch, 0, 5, dt); d.tuck = 0; this.v = this.dspd; d.lookT.set(clamp(wrap(this.camYaw - d.yaw) / 1.4, -.8, .8), clamp(-this.camPitch * .5, -.3, .4)); d.update(dt); this.rider(dt); }
-  dismount(dt) { const d = this.d, r = this.r, L = 1.05, f = clamp(this.t / L, 0, 1), e = smooth(f); this.steerGround(null, 0, dt); d.crouch = damp(d.crouch, f < .8 ? .95 : 0, 5, dt); d.open = damp(d.open, 0, 3, dt); d.update(dt); const p = this.sidePos(this.side, V(), 1.95), q = new THREE.Quaternion(), s = this.seat(V(), q); p.y = this.gd(p.x, p.z); r.ride = 1 - smooth(f / .7); r.grip = d.grips(); r.climb = Math.sin(Math.PI * f) * .5; r.pos.lerpVectors(s, p, e); r.pos.y += Math.sin(Math.PI * e) * .45; r.yaw = d.yaw + this.side * .5 * e; r.g.position.copy(r.pos); r.g.quaternion.copy(q).slerp(new THREE.Quaternion().setFromAxisAngle(UP, r.yaw), e); r.vel.set(0, 0, 0); r.legW = 0; if (f >= 1) { r.ride = r.climb = r.tuck = r.lean = 0; r.legW = 1; r.land = .6; r.pos.copy(p); this.ry = p.y; r.g.position.copy(p); r.g.rotation.set(0, r.yaw, 0); r.g.updateMatrixWorld(true); r.gait.reset(r.g); this.ground = true; this.vy = 0; this.st = 'walk'; this.t = 0; this.snd?.step(.5); } r.update(dt, this.windV()); }
+  dismount(dt) {
+    const d = this.d, r = this.r, u = 1.75 - this.t * 1.25; this.steerGround(null, 0, dt); d.crouch = damp(d.crouch, u > .3 ? .95 : 0, 5, dt); d.open = damp(d.open, 0, 3, dt); d.update(dt); this.climbPose(Math.max(u, 0), dt);
+    if (u <= 0) { r.ride = r.climb = r.tuck = r.lean = r.bow = 0; r.pose = null; r.legW = 1; r.land = .35; this.ry = r.pos.y; r.g.position.copy(r.pos); r.g.rotation.set(0, r.yaw, 0); r.g.updateMatrixWorld(true); r.gait.reset(r.g); this.ground = true; this.vy = 0; this.st = 'walk'; this.t = 0; this.snd?.step(.5); } r.update(dt, this.windV());
+  }
   fxStep(dt) {
     const d = this.d, fly = this.st === 'fly' || this.st === 'takeoff' || this.st === 'land', g = Math.max(height(d.pos.x, d.pos.z), 0), wet = height(d.pos.x, d.pos.z) < .1, alt = d.pos.y - g; if (d.beat && fly) { this.snd?.beat(clamp(d.beat, .3, 1.2)); if (alt < 11) this.fx.ring(d.pos, g, wet ? 16 : 20, 5 + 5 * (1 - alt / 11), wet ? .8 : 1.8, wet ? 1 : 0, .42 * (1 - alt / 12)); }
     if (this.st === 'fly') for (const s of ['L', 'R']) { const p = d.tip(s, V()); if (p.y < 1.5 && height(p.x, p.z) < -.2) { const n = Math.min(4, Math.ceil(this.v * dt * 3)); for (let i = 0; i < n; i++) this.fx.add(p.x - d.vel.x * dt * i / n, .15, p.z - d.vel.z * dt * i / n, d.vel.x * .35 + (Math.random() - .5) * 3, 2 + Math.random() * 3.5, d.vel.z * .35 + (Math.random() - .5) * 3, .3 + Math.random() * .5, 1.1, .7 + Math.random() * .5, .8, 1, 9); } }
