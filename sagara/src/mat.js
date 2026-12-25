@@ -5,9 +5,9 @@ export const L = { sand: 0, floor: 1, basalt: 2, lime: 3, moss: 4, scoria: 5, wo
 export const lay = (l, q) => texture(T.matC, q).depth(l).rgb;
 export const nrh = (l, q) => { const n = texture(T.matN, q).depth(l).xyz, xy = n.xy.mul(2).sub(1).toVar(), z = sqrt(max(float(1).sub(dot(xy, xy)), .08)); return vec3(xy.negate().div(z), n.z); };   // dh/du, dh/dv, h
 // two rotated scales blended by slow noise: no visible repeat
-let lite = false; export const setLite = (v) => { lite = v; };
-export const rich = (l, q, k, full) => { if (lite && !full) return lay(l, q); const r = vec2(q.x.mul(.31).sub(q.y.mul(.24)), q.x.mul(.24).add(q.y.mul(.31))); return mix(lay(l, q), lay(l, r), k); };
-export const richN = (l, q, k, full) => { if (lite && !full) return nrh(l, q); const r = vec2(q.x.mul(.31).sub(q.y.mul(.24)), q.x.mul(.24).add(q.y.mul(.31))), a = nrh(l, q), b = nrh(l, r); return vec3(mix(a.xy, vec2(b.x.mul(.79).add(b.y.mul(.61)), b.y.mul(.79).sub(b.x.mul(.61))), k), mix(a.z, b.z, k)); };
+let lite = false, one = false; export const setLite = (v, m) => { lite = v; one = !!m; };
+export const rich = (l, q, k, full) => { if (one || lite && !full) return lay(l, q); const r = vec2(q.x.mul(.31).sub(q.y.mul(.24)), q.x.mul(.24).add(q.y.mul(.31))); return mix(lay(l, q), lay(l, r), k); };
+export const richN = (l, q, k, full) => { if (one || lite && !full) return nrh(l, q); const r = vec2(q.x.mul(.31).sub(q.y.mul(.24)), q.x.mul(.24).add(q.y.mul(.31))), a = nrh(l, q), b = nrh(l, r); return vec3(mix(a.xy, vec2(b.x.mul(.79).add(b.y.mul(.61)), b.y.mul(.79).sub(b.x.mul(.61))), k), mix(a.z, b.z, k)); };
 // side-projected (cliff) sample -> { col, g (world gradient), h }
 export const cliff = (l, p, n, s, k) => {
   const w = smoothstep(.35, .65, abs(n.x).div(abs(n.x).add(abs(n.z)).add(1e-4))), qx = p.zy.mul(vec2(1, -1)).mul(s), qz = p.xy.mul(vec2(1, -1)).mul(s);

@@ -7,7 +7,7 @@ An original third-person dragon-riding slice: a 2 x 2 km volcanic archipelago, a
     npm install
     npm run dev        # or: npm run build && npm run preview
 
-Use a desktop browser with WebGPU. `?q=low|high|ultra` forces a preset (`low` is Light, the default). Resolution floats between 50% and 100% of the preset's pixel budget to hold 60 FPS, and nothing is drawn while the menu is open.
+Use a desktop browser with WebGPU. `?q=fast|low|high|ultra` forces a preset. `fast` is the default, made for integrated graphics: one forward pass with terrain light, seabed and sky baked once per time of day (`src/mini.js`) and decimated models (`*_s.glb`). The FPS line names the graphics device in use. Resolution floats between 50% and 100% of the preset's pixel budget to hold 60 FPS, and nothing is drawn while the menu is open.
 
 ## Controls
 

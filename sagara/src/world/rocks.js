@@ -1,8 +1,8 @@
 // Sculpted karst: placement, material, footprints in the world height map, and an analytic push-out for collisions.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { attribute, positionWorld as P, normalWorld, vec3, float, mix, smoothstep, max, texture, cameraPosition, clamp, sin, normalize, dot, normalWorldGeometry } from 'three/tsl';
-import { T, N, U, texture3Dlod } from '../env.js';
+import { attribute, positionWorld as P, normalWorld, vec3, float, mix, smoothstep, max, texture, cameraPosition, clamp, sin, normalize, dot, normalWorldGeometry, varying } from 'three/tsl';
+import { T, N, U, texture3Dlod as noise } from '../env.js';
 import { L, cliff, top, hblend, bend, toView } from '../mat.js';
 import { height } from './terrain.js';
 
@@ -10,7 +10,8 @@ export const PLACE = [
   ['arch', -210, 235, .75, 1.0], ['cave', -330, 90, -.35, 1.0], ['stackA', -40, 175, .4, .92], ['stackB', -88, 262, 2.1, .95], ['stackC', -118, 130, 1.2, .72], ['stackB', -160, 338, 4, .72], ['stackA', -300, 330, 2.7, 1.15], ['stackC', -395, 240, .3, 1.1],
   ['stackB', -455, 60, 5, 1.2], ['stackA', -505, -150, 1.1, 1.1], ['stackC', -430, -290, 3.3, 1.2], ['stackB', -250, -560, 2, 1.0], ['stackA', 60, 560, 4.4, 1.1], ['stackC', 130, 640, 2.2, .9], ['stackB', 5, 650, .7, .85], ['stackA', 700, 420, 2, 1.1], ['stackB', 760, 340, 3, 1.2], ['arch', -720, 60, 2.2, 1.25], ['stackB', -300, 760, 1, 1.1], ['stackA', -820, -300, 0, 1.3],
 ];
-export function rockMaterial() {
+export function rockMaterial(q) {
+  const texture3Dlod = q.mini ? (p) => varying(noise(p)) : noise;
   const m = new THREE.MeshStandardNodeMaterial(), ao = attribute('_ao', 'vec2').x, n = normalize(normalWorldGeometry).toVar(), y = P.y, k = smoothstep(.35, .62, texture3Dlod(P.mul(.017)).b), far = smoothstep(80, 500, P.distance(cameraPosition)), kk = max(k, far);
   const r = cliff(L.lime, P, n, .10, kk), g = top(L.moss, P, .30, kk), streak = smoothstep(.45, .75, texture3Dlod(vec3(P.x.mul(.06), y.mul(.007), P.z.mul(.06))).b), up = smoothstep(.25, .72, n.y.add(k.sub(.5).mul(.55)).add(ao.oneMinus().mul(.25))).mul(smoothstep(4.5, 9, y));
   const base = { col: r.col.mul(mix(vec3(1), vec3(.40, .38, .34), streak.mul(.75))).mul(mix(.75, 1.15, texture3Dlod(P.mul(.006)).b)), g: r.g, h: r.h };
@@ -19,7 +20,7 @@ export function rockMaterial() {
   m.normalNode = toView(bend(n, s.g, mix(1.0, .5, far))); return m;
 }
 export async function makeRocks(scene, q) {
-  const g = (await new GLTFLoader().loadAsync('./baked/rocks.glb')).scene, tops = await (await fetch('./baked/rocktops.json')).json(), geo = {}, mat = rockMaterial(); g.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
+  const g = (await new GLTFLoader().loadAsync(`./baked/rocks${q.mini ? '_s' : ''}.glb`)).scene, tops = await (await fetch('./baked/rocktops.json')).json(), geo = {}, mat = rockMaterial(q); g.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
   const R = { list: [], tops: [], mat, geo }, v = new THREE.Vector3(), low = new Uint8Array(N * N);
   for (const [n, x, z, a, s] of PLACE) {
     const l = new THREE.LOD(); for (const [k, d] of [[0, 0], [1, q.rock * s]]) { const m = new THREE.Mesh(geo[`${n}_${k}`], mat); m.castShadow = !q.lite; m.receiveShadow = true; l.addLevel(m, d, .06); } l.position.set(x, 0, z); l.rotation.y = a; l.scale.setScalar(s); l.updateMatrixWorld(); scene.add(l);

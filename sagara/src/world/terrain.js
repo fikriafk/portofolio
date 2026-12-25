@@ -1,8 +1,9 @@
 // Streamed terrain: 16x16 chunks of 128 m, five LODs, built on demand under a per-frame budget.
 import * as THREE from 'three/webgpu';
-import { positionWorld as P, texture, vec2, vec3, float, mix, smoothstep, max, min, abs, normalize, sqrt, dot, sin, cameraPosition, clamp, pow, Fn } from 'three/tsl';
+import { positionWorld, texture, vec2, vec3, float, mix, smoothstep, max, min, abs, normalize, sqrt, dot, sin, cameraPosition, clamp, pow, Fn } from 'three/tsl';
 import { T, N, WORLD, U, wuv, texture3Dlod } from '../env.js';
 import { L, nrh, top, cliff, hblend, mixS, bend, toView } from '../mat.js';
+import { terrainMini } from '../mini.js';
 
 const nz = (x, z) => { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); };
 const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z); let u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (nz(i, j) * (1 - u) + nz(i + 1, j) * u) * (1 - v) + (nz(i, j + 1) * (1 - u) + nz(i + 1, j + 1) * u) * v - .5; };
@@ -15,10 +16,10 @@ export function height(x, z) {
 }
 export function normalAt(x, z, e = .6, o = new THREE.Vector3()) { return o.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); }
 
-export function terrainMaterial(q = {}) {
+export function terrainMaterial(q = {}, P = positionWorld, bake = false) {
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
   const tn = texture(T.texN, wuv(P.xz)), th = texture(T.texH, wuv(P.xz), 0), nx = tn.x.mul(255 / 127).sub(128 / 127), nz_ = tn.y.mul(255 / 127).sub(128 / 127), n = normalize(vec3(nx, sqrt(max(float(1).sub(nx.mul(nx)).sub(nz_.mul(nz_)), .004)), nz_)).toVar();
-  const flow = tn.z, ao = tn.w, k = smoothstep(.35, .62, texture3Dlod(P.mul(.013)).b), k2 = texture3Dlod(P.mul(.0043).add(.3)).b, dist = P.distance(cameraPosition), far = smoothstep(60, 420, dist);
+  const flow = tn.z, ao = tn.w, k = smoothstep(.35, .62, texture3Dlod(P.mul(.013)).b), k2 = texture3Dlod(P.mul(.0043).add(.3)).b, dist = bake ? float(160) : P.distance(cameraPosition), far = smoothstep(60, 420, dist);
   const nearK = smoothstep(22, 3, dist), mic = nrh(L.sand, P.xz.mul(1.63)), mic2 = q.lite ? mic : nrh(L.floor, P.xz.mul(1.21));
   const steep = smoothstep(.80, .62, n.y.add(k.sub(.5).mul(.16))), y = P.y;
   const lime = smoothstep(120, 40, max(abs(P.x.add(600)).sub(180), P.z.negate().add(270)));            // southern karst isles are limestone
@@ -38,6 +39,7 @@ export function terrainMaterial(q = {}) {
   // tide-wet sand and running water in the gullies
   const swash = sin(U.time.mul(.55).add(P.x.mul(.045)).add(P.z.mul(.03))).mul(.30).add(.55), wet = max(smoothstep(swash.add(.55), swash.sub(.15), y), smoothstep(.55, .85, flow).mul(smoothstep(.25, .6, k)).mul(.8)).mul(smoothstep(-1.5, .1, y).max(.6)), wetAll = clamp(wet.add(U.storm.mul(.55)), 0, 1);
   const gl = dot(s.col, vec3(.3, .6, .1)), sc = mix(vec3(gl), s.col, .72), col = sc.mul(macro).mul(mix(1, .42, wetAll));
+  if (bake) return { col, n, ao: ao.mul(ao).mul(.85), steep };
   m.colorNode = mix(col, col.mul(vec3(.93, .98, 1.06)), far.mul(.4));
   m.roughnessNode = mix(mix(.96, .80, s.h.mul(steep)), mix(.34, .16, s.h.oneMinus()), wetAll.mul(mix(1, .75, steep)));
   m.normalNode = toView(bend(n, s.g, mix(mix(.55, .95, steep), .28, wetAll.mul(steep.oneMinus())).mul(mix(1, .55, far))));
@@ -46,7 +48,7 @@ export function terrainMaterial(q = {}) {
 }
 const CH = 128, NC = WORLD / CH, RES = [128, 64, 32, 16, 8], RANGE = [150, 330, 640, 1100, 1e9];
 export class Terrain {
-  constructor(scene, q) { this.scene = scene; this.mat = terrainMaterial(q); this.q = q; this.ch = []; this.queue = []; this.idx = RES.map((r) => this.index(r)); for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) { const x = -1024 + (i + .5) * CH, z = -1024 + (j + .5) * CH, c = { x, z, lod: 9, want: 4, m: new THREE.Mesh(new THREE.BufferGeometry(), this.mat), cache: {} }; c.m.position.set(x, 0, z); c.m.receiveShadow = true; c.m.matrixAutoUpdate = false; c.m.updateMatrix(); this.build(c, 4); scene.add(c.m); this.ch.push(c); } }
+  constructor(scene, q) { this.scene = scene; this.mat = q.mini ? terrainMini() : terrainMaterial(q); this.q = q; this.ch = []; this.queue = []; this.idx = RES.map((r) => this.index(r)); for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) { const x = -1024 + (i + .5) * CH, z = -1024 + (j + .5) * CH, c = { x, z, lod: 9, want: 4, m: new THREE.Mesh(new THREE.BufferGeometry(), this.mat), cache: {} }; c.m.position.set(x, 0, z); c.m.receiveShadow = true; c.m.matrixAutoUpdate = false; c.m.updateMatrix(); this.build(c, 4); scene.add(c.m); this.ch.push(c); } }
   index(r) { const w = r + 1, o = [], A = (a, b, c, d) => o.push(a, c, b, b, c, d); for (let j = 0; j < r; j++) for (let i = 0; i < r; i++) A(j * w + i, j * w + i + 1, (j + 1) * w + i, (j + 1) * w + i + 1); const base = w * w, e = [(i) => i, (i) => (w - 1) * w + i, (i) => i * w, (i) => i * w + w - 1]; e.forEach((f, s) => { for (let i = 0; i < r; i++) { const a = f(i), b = f(i + 1), c = base + s * w + i, d = c + 1; s === 0 || s === 3 ? A(b, a, d, c) : A(a, b, c, d); } }); return new THREE.BufferAttribute(new Uint32Array(o), 1); }
   build(c, l) {
     if (!c.cache[l]) {

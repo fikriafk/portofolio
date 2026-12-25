@@ -1,0 +1,5 @@
+// Makes the decimated *_s.glb models for the Fast preset. Needs: npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,prune} from '@gltf-transform/functions';import {MeshoptSimplifier} from 'meshoptimizer';
+await MeshoptSimplifier.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),B=new URL('../public/baked/', import.meta.url).pathname;
+for(const [f,r,e] of [['sagara',.26,.004],['raka',.24,.004],['rocks',.35,.01]]){const d=await io.read(B+f+'.glb');const n=()=>d.getRoot().listMeshes().map(m=>m.getName()+':'+m.listPrimitives().reduce((a,p)=>a+p.getIndices().getCount()/3,0)+'/'+m.listPrimitives()[0].listSemantics().join('|')).join(' ');console.log(f,n());
+await d.transform(weld(),simplify({simplifier:MeshoptSimplifier,ratio:r,error:e}),prune({keepAttributes:true,keepLeaves:true}));console.log(' ->',n());await io.write(B+f+'_s.glb',d)}

@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, uniformArray, uv, vec2, vec3, vec4, float, int, Loop, sin, cos, texture, positionWorld, positionLocal, cameraPosition, normalize, dot, max, min, mix, pow, exp, smoothstep, reflect, sqrt, abs, varying, varyingProperty, length, clamp, fract, normalWorld, step } from 'three/tsl';
 import { U, T, wuv, sky, keyShadow, landShadow, texture3Dlod, cloudShadow } from '../env.js';
 import { nrh, toView } from '../mat.js';
+import { oceanMini } from '../mini.js';
 
 const LS = [118, 17.3], RESN0 = 256;
 function spectrum(L, n, lo, hi, seed) {
@@ -29,6 +30,7 @@ export class Ocean {
       const y = d0.y.add(d1.y).add(cr.mul(env).mul(.85).mul(U.waveAmp)); vP.assign(vec3(q0.x, y, q0.y)); vH.assign(y);
       return w.add(vec3(d0.x.add(d1.x), y.sub(float(0).add(dist.mul(dist).div(2 * 6360e3))), d0.z.add(d1.z)));
     })();
+    if (q.mini) m.colorNode = oceanMini(vP, a.n.rt.texture, b.n.rt.texture); else {
     const P = vP, dist = positionWorld.distance(cameraPosition);
     const N = Fn(() => {
       const q0 = P.xz, sh = texture(T.texH, wuv(q0), 0), inside = smoothstep(1020, 900, max(abs(q0.x), abs(q0.y))), dep = mix(40, sh.x.negate(), inside), sd = mix(120, sh.z, inside), att = smoothstep(0, 9, dep).mul(.82).add(.18).mul(U.waveAmp);
@@ -59,7 +61,7 @@ export class Ocean {
       const lit = U.sunCol.mul(sh).mul(max(S.y.add(.12), .1)).mul(.55).add(sky(vec3(.1, .97, .1)).mul(1.7)); c.assign(mix(c, lit.mul(.80), foam.mul(.92)));
       return c;
     });
-    m.colorNode = colFn(); m.normalNode = toView(N.xyz);
+    m.colorNode = colFn(); m.normalNode = toView(N.xyz); }
     const o = this.mesh = new THREE.Mesh(g, m); o.frustumCulled = false; scene.add(o);
   }
   update() { const o = this.r.getRenderTarget(); for (const c of this.casc) for (const k of [c.d, c.n]) { this.r.setRenderTarget(k.rt); k.quad.render(this.r); } this.r.setRenderTarget(o); }
