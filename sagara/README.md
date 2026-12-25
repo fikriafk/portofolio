@@ -13,19 +13,24 @@ Use a desktop browser with WebGPU. `?q=fast|low|high|ultra` forces a preset. `fa
 
 | Where | Keys |
 | --- | --- |
-| On foot | WASD walk, Shift run, Space jump, mouse camera, E mount, X call another dragon |
+| On foot | WASD walk, Shift (or tap W twice) run, Space jump, mouse camera, E mount, X call another dragon |
 | Mounted | WASD walk Sagara, Shift run, F or Enter then `fly`, E dismount |
-| Flight | Mouse steer, left click or Q fire, C or right click roll, W sprint, S brake, A/D bank, Shift dive, Space climb, X leap to another dragon, F or Enter then `land` |
+| Flight | Mouse steer, left click or Q fire, C or right click roll, W sprint, tap W twice for a burst of speed, S brake, A/D bank, Shift dive, Space climb, X leap to another dragon, F or Enter then `land` |
 | Thrown off | E call the dragon, Space slow the fall, WASD steer or swim |
-| Fallen dragon | E claim it |
-| Any time | Tab map, 1 bright day, 2 dawn, 3 golden hour, 4 moonlit night, 5 storm, M sound, Esc pause |
+| Fallen dragon | E ride it |
+| Any time | Tab map and story, N another job once the story is done, 1 bright day, 2 dawn, 3 golden hour, 4 moonlit night, 5 storm, M sound, Esc pause |
 
 ## Rules of the sky
 
 - **Wind**: sprinting and climbing spend it, gliding and diving give it back. Too slow with the nose up and the dragon stalls.
-- **Crashing**: rock or ground above about 12 m/s, or sea above about 9.5 m/s, throws Raka off. Sagara can catch him in the air, or pick him up from the water. Falling onto land, falling too fast into water or swimming too long can kill him; he wakes on the home beach.
-- **Winning dragons**: a wild dragon at zero health drops and lies under a pillar of light for about 100 seconds. Reach it and press E. X changes the dragon you ride; the others fight beside you. The herd is kept in `localStorage`.
-- **Clans**: ember (slow, heavy fire), moss (tough), storm (seeking bolts), bone (fast). Each realm has an alpha; claim it and the realm stops hunting you. The clans also raid the home islands.
+- **Crashing**: rock or ground above about 12 m/s, or sea above about 9.5 m/s, throws Raka off. Sagara can catch him in the air, or pick him up from the water. Falling onto land, falling too fast into water or swimming too long can kill him; he wakes on the home beach, or at the camp of the realm the current chapter is set in.
+- **Winning dragons**: a wild dragon at zero health drops and lies under a pillar of light for 160 seconds, with a marker and distance on screen. Get near and press E: Raka leaps to it in the air, climbs on if it lies beside him, or is picked up from the sea. X changes the dragon you ride; the others fight beside you. The Old One can be ridden too, but is too vast to land. The herd is kept in `localStorage`.
+- **Clans**: ember (slow, heavy fire), moss (tough), storm (seeking bolts), bone (fast). Each realm has an alpha; claim it and the realm stops hunting you.
+- **How many hunt you**: none in the first two chapters unless you shoot first, then one, two late in the story and three in some jobs. A hunter you outrun without shooting gives up after about eight seconds. Raids on the home islands outside missions start after chapter six.
+
+## Missions
+
+`src/game/quests.js` holds a story of ten chapters (running and first flight, lanterns, the red stray, a timed race, a raid, the four realms and their alphas, the Old One) and then endless jobs: bounties, races, salvage. A chapter is a list of steps (`at`, `rings`, `lamps`, `take`, `raid`, `hunt`); each chapter gives a lasting gift. Progress is kept with the herd.
 
 ## The world
 
@@ -37,7 +42,7 @@ Use a desktop browser with WebGPU. `?q=fast|low|high|ultra` forces a preset. `fa
 
 - `tools/bake_*.py` generate `public/baked/` (`bake_giants.py` then `decimate_giants.mjs` for the realms; terrain, materials, foliage, rocks, floating islands and grotto, Sagara, Raka). Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow.
 - `src/env.js` atmosphere, shadows from the land, times of day. `src/world/` terrain, ocean, clouds, rocks, flora, village, falls, `skyland.js` (floating islands, grotto, crystals), `realms.js` (the four realms), `shell.js` (exact collision for sculpted stone). `src/post.js` frame graph.
-- `src/heroes/` rigs, skin shading, foot planting, procedural animation. `src/game/` controller, camera, particles, sound, `blasts.js` (fire and lanterns), `wilds.js` (wild and claimed dragons), `clans.js` (their numbers), `trials.js` (crashing, falling, swimming, claiming, hazards), `hud.js`. `tools/decimate.mjs` makes the light models.
+- `src/heroes/` rigs, skin shading, foot planting, procedural animation. `src/game/` controller, camera, particles, sound, `blasts.js` (fire and lanterns), `wilds.js` (wild and claimed dragons), `clans.js` (their numbers), `trials.js` (crashing, falling, swimming, claiming, hazards), `quests.js` (missions), `hud.js`. `tools/decimate.mjs` makes the light models.
 
 ## Replacing the characters with sculpted models
 
