@@ -1,8 +1,8 @@
 // Streamed terrain: 16x16 chunks of 128 m, five LODs, built on demand under a per-frame budget.
 import * as THREE from 'three/webgpu';
-import { positionWorld as P, texture, vec2, vec3, float, mix, smoothstep, max, abs, normalize, sqrt, dot, sin, cameraPosition, clamp, pow, Fn } from 'three/tsl';
+import { positionWorld as P, texture, vec2, vec3, float, mix, smoothstep, max, min, abs, normalize, sqrt, dot, sin, cameraPosition, clamp, pow, Fn } from 'three/tsl';
 import { T, N, WORLD, U, wuv, texture3Dlod } from '../env.js';
-import { L, top, cliff, hblend, mixS, bend, toView } from '../mat.js';
+import { L, nrh, top, cliff, hblend, mixS, bend, toView } from '../mat.js';
 
 const nz = (x, z) => { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); };
 const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z); let u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (nz(i, j) * (1 - u) + nz(i + 1, j) * u) * (1 - v) + (nz(i, j + 1) * (1 - u) + nz(i + 1, j + 1) * u) * v - .5; };
@@ -19,10 +19,12 @@ export function terrainMaterial() {
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
   const tn = texture(T.texN, wuv(P.xz)), th = texture(T.texH, wuv(P.xz), 0), nx = tn.x.mul(255 / 127).sub(128 / 127), nz_ = tn.y.mul(255 / 127).sub(128 / 127), n = normalize(vec3(nx, sqrt(max(float(1).sub(nx.mul(nx)).sub(nz_.mul(nz_)), .004)), nz_)).toVar();
   const flow = tn.z, ao = tn.w, k = smoothstep(.35, .62, texture3Dlod(P.mul(.013)).b), k2 = texture3Dlod(P.mul(.0043).add(.3)).b, dist = P.distance(cameraPosition), far = smoothstep(60, 420, dist);
+  const nearK = smoothstep(22, 3, dist), mic = nrh(L.sand, P.xz.mul(1.63)), mic2 = nrh(L.floor, P.xz.mul(1.21));
   const steep = smoothstep(.80, .62, n.y.add(k.sub(.5).mul(.16))), y = P.y;
   const lime = smoothstep(120, 40, max(abs(P.x.add(600)).sub(180), P.z.negate().add(270)));            // southern karst isles are limestone
   const kk = max(k, far);
   const sand = top(L.sand, P, .23, k.mul(.7)), floor = top(L.floor, P, .27, kk), moss = top(L.moss, P, .36, kk), sco = top(L.scoria, P, .16, kk), rock = cliff(L.basalt, P, n, .115, kk), rockL = cliff(L.lime, P, n, .085, kk);
+  moss.g = moss.g.mul(.38); moss.col = moss.col.mul(vec3(.62, .66, .55)); sand.g = sand.g.mul(.45); floor.g = floor.g.mul(.42); floor.col = min(floor.col, vec3(.105, .082, .062)).mul(mix(.75, 1.2, texture3Dlod(P.mul(.09)).b));
   let g = hblend(floor, moss, smoothstep(.40, .66, k2.add(k.sub(.5).mul(.4))));
   const ash = smoothstep(205, 300, y.add(k2.sub(.5).mul(130)).add(n.y.mul(20)));
   g = hblend(g, sco, ash);
@@ -30,6 +32,7 @@ export function terrainMaterial() {
   let cl = mixS(rock, rockL, lime);
   const mossy = clamp(smoothstep(.12, .5, n.y).mul(smoothstep(4, 16, y)).mul(smoothstep(300, 200, y)).mul(smoothstep(.36, .60, k2.mul(.6).add(k.mul(.4)))).add(flow.mul(.35).mul(steep)), 0, 1);
   cl = hblend(cl, { ...moss, g: vec3(0) }, mossy.mul(.82));
+  g = { ...g, g: g.g.add(vec3(mix(mic.x, mic2.x, .5), 0, mix(mic.y, mic2.y, .5)).mul(nearK.mul(.55))), col: g.col.mul(mix(1, mix(mic.z, mic2.z, .5).mul(.9).add(.55), nearK)) };
   const s = hblend(g, cl, steep, .3), macro = mix(.74, 1.2, texture3Dlod(P.mul(.0017)).b).mul(mix(.86, 1.12, k));
   // tide-wet sand and running water in the gullies
   const swash = sin(U.time.mul(.55).add(P.x.mul(.045)).add(P.z.mul(.03))).mul(.30).add(.55), wet = max(smoothstep(swash.add(.55), swash.sub(.15), y), smoothstep(.55, .85, flow).mul(smoothstep(.25, .6, k)).mul(.8)).mul(smoothstep(-1.5, .1, y).max(.6)), wetAll = clamp(wet.add(U.storm.mul(.55)), 0, 1);

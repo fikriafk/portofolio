@@ -37,7 +37,7 @@ export function makePost(renderer, scene, camera, q) {
     if (q.sharp) { const e = vec2(1).div(vec2(tex.size())), s = tex.sample(uv.add(vec2(e.x, 0))).rgb.add(tex.sample(uv.sub(vec2(e.x, 0))).rgb).add(tex.sample(uv.add(vec2(0, e.y))).rgb).add(tex.sample(uv.sub(vec2(0, e.y))).rgb).mul(.25).mul(E.exposure); c = max(c.add(clamp(c.sub(s), -.25, .25).mul(.35)), 0); }
     c = c.mul(float(1).sub(r2.mul(.62))).add(E.flash);
     let o = renderOutput(vec4(c, 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb;
-    const l = luminance(o); o = mix(vec3(l), o, 1.22); o = mix(o, o.mul(o).mul(float(3).sub(o.mul(2))), .42);                    // punchy look over AgX base
+    const l = luminance(o); o = mix(vec3(l), o, 1.07); o = mix(o, o.mul(o).mul(float(3).sub(o.mul(2))), .42);                    // punchy look over AgX base
     const g = fract(sin(dot(screenCoordinate.xy.add(U.frame.mul(5.3)), vec2(12.9898, 78.233))).mul(43758.5)).sub(.5); return vec4(o.add(g.mul(.014)), 1);
   })();
   rp.outputNode = fin;

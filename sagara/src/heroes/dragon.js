@@ -12,16 +12,16 @@ function bodyMaterial() {
   const big = triRest(L.scale, rp.xyz, .62), fine = triRest(L.scale, rp.xyz, 1.7), sm = smoothstep(.35, .75, limb), h = mix(big.h, fine.h, sm), g = mix(big.g, fine.g, sm), c = mix(big.c, fine.c, sm), nz = texture3Dlod(rp.xyz.mul(.23)).b, nz2 = texture3Dlod(rp.xyz.mul(.9)).b;
   // deep teal over the back, burning down to copper along the tail, limbs and throat; pale ventral scutes
   const along = mix(smoothstep(8.6, 1.4, s), smoothstep(1.5, .2, rp.y).mul(.6), smoothstep(.4, .8, limb).mul(smoothstep(13, 11, s))), cop = clamp(along.add(nz.sub(.5).mul(.75)), 0, 1);
-  const teal = mix(vec3(.004, .044, .056), vec3(.010, .125, .128), nz2.mul(.75).add(c.mul(.25))), copper = mix(vec3(.13, .040, .013), vec3(.42, .165, .055), nz2.mul(.6).add(c.mul(.4))), belly = mix(vec3(.33, .25, .15), vec3(.46, .30, .16), cop);
+  const teal = mix(vec3(.0035, .024, .032), vec3(.012, .068, .074), nz2.mul(.75).add(c.mul(.25))), copper = mix(vec3(.070, .026, .011), vec3(.24, .105, .046), nz2.mul(.6).add(c.mul(.4))), belly = mix(vec3(.20, .165, .115), vec3(.26, .17, .10), cop);
   const scute = fract(s.mul(5.2)), sc = smoothstep(0, .10, scute).mul(smoothstep(1, .93, scute)), vent = smoothstep(.36, .12, dors.add(nz.sub(.5).mul(.10))).mul(limb.oneMinus());
   const stripe = smoothstep(.55, .75, sin(s.mul(4.4).add(nz.mul(5))).mul(.5).add(.5)).mul(smoothstep(.55, .85, dors)).mul(.55), skin = mix(mix(mix(teal, copper, cop), vec3(.003, .018, .026), stripe), belly.mul(sc.mul(.5).add(.5)), vent).mul(mix(.55, 1.2, h)).mul(mix(.75, 1, fade));
   const isHorn = id.greaterThan(.5).and(id.lessThan(1.5)), isTooth = id.greaterThan(1.5).and(id.lessThan(2.5)), isLea = id.greaterThan(2.5), tip = limb;
-  const horn = mix(mix(vec3(.095, .055, .040), vec3(.50, .24, .15), smoothstep(.0, .75, tip)), vec3(.78, .60, .46), smoothstep(.6, 1, tip)).mul(mix(.7, 1.1, nz2)), lq = rp.xy.mul(1.6), lea = mix(vec3(.10, .042, .018), vec3(.21, .10, .045), texture3Dlod(rp.xyz.mul(2.1)).b).mul(.8);
+  const horn = mix(mix(vec3(.095, .055, .040), vec3(.50, .24, .15), smoothstep(.0, .75, tip)), vec3(.78, .60, .46), smoothstep(.6, 1, tip)).mul(mix(.7, 1.1, nz2)), lq = rp.xy.mul(1.6), lea = mix(vec3(.045, .020, .010), vec3(.10, .048, .024), texture3Dlod(rp.xyz.mul(2.1)).b).mul(.8);
   const wet = smoothstep(5, 1.0, P.y).mul(.25).add(U.storm.mul(.6));
   m.colorNode = isHorn.select(horn, isTooth.select(vec3(.62, .55, .42), isLea.select(lea, skin))).mul(mix(1, .8, wet)); m.aoNode = ao; 
   m.roughnessNode = isHorn.select(float(.42), isTooth.select(float(.25), isLea.select(mix(.52, .75, nz2), mix(mix(.62, .33, h), .62, vent).sub(wet.mul(.18)).add(nz2.sub(.5).mul(.16)))));
   m.clearcoatNode = isHorn.or(isTooth).or(isLea).select(float(.15), mix(.30, .08, vent).mul(h)); m.clearcoatRoughnessNode = float(.34); m.metalnessNode = isLea.or(isHorn).or(isTooth).select(float(0), cop.mul(.28).mul(vent.oneMinus()));
-  const lg = nrh(L.skin, rp.zy.mul(2.2)); m.normalNode = bumpRest(normalView, rp.xyz, isLea.select(vec3(0, lg.y, lg.x).mul(.35), isHorn.or(isTooth).select(vec3(0), mix(g, vec3(0, 0, smoothstep(.12, 0, scute).sub(smoothstep(.88, 1, scute)).mul(-.8)), vent))), fade.mul(.62));
+  const lg = nrh(L.skin, rp.zy.mul(2.2)); m.normalNode = bumpRest(normalView, rp.xyz, isLea.select(vec3(0, lg.y, lg.x).mul(.35), isHorn.or(isTooth).select(vec3(0), mix(g, vec3(0, 0, smoothstep(.12, 0, scute).sub(smoothstep(.88, 1, scute)).mul(-.8)), vent))), fade.mul(1.35));
   // soft forward scatter in thin, shadowed skin
   const V = normalize(cameraPosition.sub(P)), wrap = smoothstep(-.5, .35, dot(normalWorld, U.sunDir)).sub(smoothstep(0, .5, dot(normalWorld, U.sunDir))); m.emissiveNode = isHorn.or(isLea).select(vec3(0), skin.mul(vec3(1.5, .85, .6)).mul(max(wrap, 0)).mul(U.sunCol).mul(keyShadow(P)).mul(.10).mul(ao)); return m;
 }
@@ -48,8 +48,11 @@ export class Dragon {
     this.gait = new Gait(this.legs, (s) => s > 4.6 ? [0, .5, .5, 0] : [0, .25, .5, .75], ground, { stride: (s) => 1.9 + s * .42, duty: (s) => s > 4.6 ? .5 : .66, lift: (s) => .22 + Math.min(s, 7) * .035, max: 1.25, idle: .42, idleT: .5, toe: 1 }); this.ground = ground;
     // performance state
     Object.assign(this, { pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, vel: new THREE.Vector3(), yawRate: 0, fly: 0, open: 0, amp: 0, phase: 0, tuck: 0, flare: 0, crouch: 0, look: new THREE.Vector2(), lookT: new THREE.Vector2(), t: 0, rate: 1, tail: Array.from({ length: 9 }, () => [0, 0]), jaw: 0, beat: 0, legW: 1, bodyY: 0, gp: 0, gr: 0, blink: 0, idle: 0, load: 0 });
-    this.wing = { L: [0, 0, 0], R: [0, 0, 0] };
+    this.addGrip(); this.wing = { L: [0, 0, 0], R: [0, 0, 0] };
   }
+  // pommel: a bent-wood grip the courier holds, bound to the harness
+  addGrip() { const c = new THREE.CatmullRomCurve3([[-.21, .60, 1.50], [-.20, .84, 1.52], [-.12, .97, 1.53], [.12, .97, 1.53], [.20, .84, 1.52], [.21, .60, 1.50]].map((p) => new THREE.Vector3(...p))), m = new THREE.Mesh(new THREE.TubeGeometry(c, 32, .026, 10), new THREE.MeshStandardNodeMaterial({ color: 0x2c160b, roughness: .55 })); m.castShadow = m.receiveShadow = true; this.bones.chest.add(m); }
+  grips() { return [.09, -.09].map((x) => this.bones.chest.localToWorld(new THREE.Vector3(x, 1.02, 1.50))); }
   r(n, x, y = 0, z = 0) { const b = this.bones[n]; b && b.quaternion.setFromEuler(E.set(x, y, z, 'YXZ')); }
   place(x, z, yaw) { this.pos.set(x, this.ground(x, z) + 1.86, z); this.yaw = yaw; this.bodyY = this.pos.y; this.sync(); this.gait.reset(this.g); }
   sync() { E.set(this.pitch + this.gp, this.yaw, this.roll + this.gr, 'YXZ'); this.g.quaternion.setFromEuler(E); const o = X.clone().set(0, -1.86, 0).applyQuaternion(this.g.quaternion); this.g.position.copy(this.pos).add(o); this.g.updateMatrixWorld(true); }
