@@ -23,7 +23,7 @@ export function makePost(renderer, scene, camera, q) {
     const r = rays(screenUV), c = col.sample(screenUV).rgb.toVar();
     if (aoN) { const a = aoN.getTextureNode().sample(screenUV).r, near = smoothstep(260, 90, r.dist), lit = smoothstep(.4, 3, luminance(c).mul(E.exposure)); c.mulAssign(mix(1, a, near.mul(mix(.95, .45, lit)))); }
     // chromatic aerial perspective, in-scatter colour comes from the sky itself
-    const hd = normalize(vec3(r.dir.x, max(r.dir.y, .012), r.dir.z)), hf = exp(max(U.camPos.y.add(r.w.y).mul(.5), 0).div(-1400)), od = r.dist.mul(hf), Tr = exp(vec3(5.8e-6, 13.5e-6, 33.1e-6).mul(2.6).add(vec3(3.4e-5).mul(U.haze)).add(vec3(1.6e-4).mul(U.storm)).mul(od).negate());
+    const hd = normalize(vec3(r.dir.x, max(r.dir.y, .012), r.dir.z)), hf = exp(max(U.camPos.y.add(r.w.y).mul(.5), 0).div(-1400)), od = r.dist.mul(hf), Tr = exp(vec3(5.8e-6, 13.5e-6, 33.1e-6).mul(2.0).add(vec3(2.4e-5).mul(U.haze)).add(vec3(1.6e-4).mul(U.storm)).mul(od).negate());
     const land = c.mul(Tr).add(sky(hd).mul(Tr.oneMinus()).mul(.92)), sk = sky(r.dir).add(stars(r.dir)); c.assign(mix(land, sk, r.bg.select(float(1), 0)));
     const vv = volNode.sample(screenUV); return vec4(min(c.mul(vv.a).add(vv.rgb), vec3(float(60).div(E.exposure))), 1);
   })();

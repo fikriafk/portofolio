@@ -4,6 +4,9 @@ import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { U, TOD, applyTOD, loadData, finishData, makeSky, setSkyTex, makeLandShadow, keyShadow, sky, T } from './env.js';
 import { Ocean } from './world/ocean.js';
 import { makeRocks } from './world/rocks.js';
+import { Flora } from './world/flora.js';
+import { makeVillage } from './world/village.js';
+import { makeFalls } from './world/falls.js';
 import { Terrain } from './world/terrain.js';
 import { positionLocal, normalize, vec3 } from 'three/tsl';
 
@@ -17,8 +20,10 @@ export async function buildWorld(renderer, scene, q, step) {
   // ambient: image-based from the analytic sky
   const envS = new THREE.Scene(), dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide })); dome.material.colorNode = sky(normalize(positionLocal)); envS.add(dome); const pm = new THREE.PMREMGenerator(renderer); let env;
   W.relight = () => { applyTOD(W.tod); skyR.render(); land.render(); const n = pm.fromScene(envS, 0, .1, 100); scene.environment = n.texture; env?.dispose(); env = n; const s = U.sunDir.value; sun.position.copy(s).multiplyScalar(500); sun.target.position.set(0, 0, 0); };
-  scene.environmentIntensity = 1.15;
+  scene.environmentIntensity = .82;
   W.terrain = new Terrain(scene, q);
   W.ocean = new Ocean(renderer, scene, q); W.tick.push(() => W.ocean.update());
+  W.village = makeVillage(scene); W.falls = makeFalls(scene); W.flora = new Flora(scene, q, W); step?.();
+  W.tick.push(() => { for (const l of W.village.lights) l.intensity = U.lamp.value * (U.night.value > .5 ? 5 : 26); });
   W.relight(); return W;
 }

@@ -2,3 +2,15 @@ html,body{margin:0;height:100%;background:#0b1518;color:#eef3ee;font:15px/1.45 "
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:18px;text-align:center;background:#0b1518;transition:opacity 1.2s;z-index:5}
 #load b{font-size:44px;letter-spacing:.32em;font-weight:400;padding-left:.32em}#load i{width:260px;height:2px;background:#25383b;margin:auto}#load u{display:block;height:100%;width:0;background:#d99a5b;transition:width .3s}#load.off{opacity:0;pointer-events:none}#load p{max-width:46ch}
+
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 6px #0009}
+#fps{position:absolute;top:14px;right:18px;font-variant-numeric:tabular-nums;font-size:13px;opacity:.85}
+#hint{position:absolute;left:0;right:0;bottom:7vh;margin:0;text-align:center;font-size:17px;opacity:0;transition:opacity .4s}#hint.on{opacity:1}
+#cmd{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);pointer-events:auto}#cmd[hidden]{display:none}
+#cmd input{font:inherit;font-size:20px;width:9em;text-align:center;color:#eef3ee;background:#0b1518b8;border:0;border-bottom:2px solid #d99a5b;padding:.45em;outline:0}
+#menu{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:16px;padding:6vh 6vw;background:linear-gradient(90deg,#0b1518d9,#0b151873 45%,#0b151800 75%)}#menu[hidden]{display:none}
+#menu h1{margin:0;font-size:clamp(40px,7vw,84px);font-weight:400;letter-spacing:.2em;line-height:1}
+button{font:inherit;color:#eef3ee;background:#16282cc9;border:1px solid #5b7377;border-radius:3px;padding:.5em 1em;cursor:pointer}button:hover{border-color:#eef3ee}button:focus-visible{outline:2px solid #f0b479;outline-offset:2px}button[aria-pressed=true]{background:#d99a5b;border-color:#d99a5b;color:#14110d}
+#go{font-size:19px;background:#d99a5b;border-color:#d99a5b;color:#14110d}.row{display:flex;flex-wrap:wrap;gap:8px}
+dl{margin:8px 0 0;max-width:60ch}dl div{display:grid;grid-template-columns:9em 1fr;gap:12px;padding:3px 0}dt{color:#e9b98a}dd{margin:0}
+#touch{position:fixed;inset:auto 0 0;padding:14px;text-align:center}

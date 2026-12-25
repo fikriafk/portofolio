@@ -30,7 +30,7 @@ const skyFn = Fn(() => {
     const ms = exp(depthTo(h, float(.35)).x.mul(-1e-5)).mul(.07).mul(smoothstep(-.12, .22, m2));    // cheap multiple scattering
     L.addAssign(RAY.mul(den.x).mul(T.mul(pr).mul(sh).add(trans(od).mul(ms))).add(vec3(4e-6).mul(U.haze).mul(den.y).mul(T.mul(pm).mul(sh).add(trans(od).mul(ms)))).mul(dt));
   });
-  L.mulAssign(1.25); const lum = dot(L, vec3(.25, .6, .15)), grey = mix(vec3(.72, .84, 1).mul(lum), vec3(lum).mul(vec3(.86, .93, 1)), .5).mul(mix(1, .62, smoothstep(0, .8, y)));
+  L.mulAssign(vec3(.92,1.0,1.10)); const lum = dot(L, vec3(.25, .6, .15)), grey = mix(vec3(.72, .84, 1).mul(lum), vec3(lum).mul(vec3(.86, .93, 1)), .5).mul(mix(1, .62, smoothstep(0, .8, y)));
   const col = mix(L, grey.mul(.55), U.storm.mul(.92)).mul(U.skyScale), below = smoothstep(0, -.35, sy);
   return vec4(mix(col, col.mul(vec3(.20, .24, .26)), below), 1);
 });
@@ -92,7 +92,7 @@ export const keyShadow = (p) => landShadow(p).mul(cloudShadow(p));
 
 // ---- times of day. The key is one directional light: sun, or moon at night.
 export const TOD = {
-  golden: { az: 205, el: 10.5, I: 20, haze: 1.3, cover: .50, storm: 0, night: 0, wind: 1, mist: .55, exp: .60, wave: 1 },
+  golden: { az: 205, el: 9.5, I: 20, haze: 1.2, cover: .50, storm: 0, night: 0, wind: 1, mist: .5, exp: .58, wave: 1 },
   dawn: { az: 78, el: 5, I: 20, haze: 2.2, cover: .42, storm: 0, night: 0, wind: .6, mist: 1.3, exp: .80, wave: .7 },
   night: { az: 238, el: 34, I: .20, haze: .7, cover: .40, storm: 0, night: 1, wind: .7, mist: 1.2, exp: 13, wave: .8 },
   storm: { az: 215, el: 24, I: 7, haze: 3.5, cover: .70, storm: 1, night: 0, wind: 2.6, mist: 1.8, exp: .85, wave: 2.1 },
