@@ -95,7 +95,7 @@ export const TOD = {
   day: { az: 64, el: 35, I: 20, haze: .75, cover: .50, storm: 0, night: 0, wind: 1, mist: .22, exp: .40, wave: .85 },
   golden: { az: 205, el: 9.5, I: 20, haze: 1.2, cover: .50, storm: 0, night: 0, wind: 1, mist: .5, exp: .58, wave: 1 },
   dawn: { az: 78, el: 5, I: 20, haze: 2.2, cover: .42, storm: 0, night: 0, wind: .6, mist: 1.3, exp: .80, wave: .7 },
-  night: { az: 238, el: 34, I: .20, haze: .7, cover: .40, storm: 0, night: 1, wind: .7, mist: .9, exp: 10, wave: .8 },
+  night: { az: 238, el: 34, I: .20, haze: .7, cover: .40, storm: 0, night: 1, wind: .7, mist: .9, exp: 17, wave: .8 },
   storm: { az: 215, el: 24, I: 7, haze: 3.5, cover: .70, storm: 1, night: 0, wind: 2.6, mist: 1.8, exp: 1.25, wave: 2.1 },
 };
 const optical = (mu, haze) => { const r = R0 + 60, b = r * mu, t = -b + Math.sqrt(Math.max(b * b - r * r + R1 * R1, 0)), o = [0, 0, 0]; for (let i = 0; i < 24; i++) { const s = (i + .5) / 24 * t, y = Math.sqrt(r * r + s * s + 2 * b * s) - R0; o[0] += Math.exp(-y / 8000) * t / 24; o[1] += Math.exp(-y / 1200) * t / 24; o[2] += Math.max(1 - Math.abs(y - 25000) / 15000, 0) * t / 24; } return [[5.8, .65], [13.5, 1.88], [33.1, .085]].map(([a, z]) => Math.exp(-(a * o[0] + 4.4 * haze * o[1] + z * o[2]) * 1e-6)); };

@@ -17,3 +17,4 @@ dl{margin:8px 0 0;max-width:60ch}dl div{display:grid;grid-template-columns:9em 1
 .warn{max-width:46ch;margin:14px 0 0;padding:10px 14px;background:#5a1d12;color:#fff;font-size:15px;line-height:1.45}
 .note{margin:8px 0 0;font-size:14px;opacity:.8}
 #title{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0;transform:translateY(8px);transition:opacity 1.4s,transform 1.8s;pointer-events:none;color:#fff;text-shadow:0 2px 24px #0008}#title.on{opacity:1;transform:none}#title b{display:block;font-size:clamp(26px,4.6vw,64px);letter-spacing:.22em;margin-right:-.22em;font-weight:400}#title span{display:block;margin-top:10px;font-size:clamp(14px,1.4vw,19px);opacity:.9}
+@media (max-height:720px){#menu{overflow:auto;justify-content:flex-start!important}#menu h1{font-size:44px!important}#menu dl{font-size:12px}}

@@ -6,7 +6,7 @@ import { Dragon } from '../heroes/dragon.js';
 import { damp, clamp, smooth } from '../heroes/legs.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), a = V(), b = V();
 // tint columns say what the red, green and blue of Sagara's own skin turn into
-const TINT = { ember: [[.85, .62, .22], [1.6, .20, .10], [1.5, .16, .10]], violet: [[.95, .42, .70], [.62, .22, 1.3], [.55, .14, 1.4]], moss: [[1.0, .80, .20], [.42, .95, .16], [.34, .80, .20]], pearl: [[.75, .52, .42], [1.9, 1.9, 1.75], [1.7, 1.8, 2.0]], old: [[.50, .62, .44], [.42, .62, .50], [.40, .55, .62]] };
+const TINT = { ember: [[.85, .62, .22], [1.6, .20, .10], [1.5, .16, .10]], violet: [[.95, .40, .62], [.62, .20, .92], [.52, .12, .98]], moss: [[1.0, .80, .20], [.42, .95, .16], [.34, .80, .20]], pearl: [[.75, .52, .42], [1.9, 1.9, 1.75], [1.7, 1.8, 2.0]], old: [[.50, .62, .44], [.42, .62, .50], [.40, .55, .62]] };
 const WILD = [      // path centre, radii, height swing, speed, phase, scale, tint, head, wing
   { c: [-60, 74, 250], r: [150, 95], h: 16, v: 21, u: .2, s: .92, t: 'ember' }, { c: [-90, 96, 210], r: [190, 130], h: 24, v: 24, u: 2.6, s: 1.12, t: 'violet' }, { c: [-150, 170, 60], r: [120, 105], h: 14, v: 20, u: 4.4, s: .85, t: 'moss' }, { c: [40, 120, 190], r: [210, 150], h: 30, v: 26, u: 5.4, s: 1.0, t: 'pearl' }, { c: [-300, 120, 90], r: [170, 150], h: 34, v: 25, u: 1.2, s: 1.2, t: 'ember' },
   { c: [-110, 196, 150], r: [330, 235], h: 26, v: 25, u: 5.86, s: 6.2, t: 'old', old: true },

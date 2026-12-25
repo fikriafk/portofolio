@@ -15,14 +15,21 @@ Use a desktop browser with WebGPU. `?q=fast|low|high|ultra` forces a preset. `fa
 | --- | --- |
 | On foot | WASD walk, Shift run, Space jump, mouse camera, E mount |
 | Mounted | WASD walk Sagara, Shift run, F or Enter then `fly`, E dismount |
-| Flight | Mouse steer, W flap, S brake, A/D bank, Shift dive, Space climb, F or Enter then `land` |
+| Flight | Mouse steer, left click or Q fire, W flap, S brake, A/D bank, Shift dive, Space climb, F or Enter then `land` |
 | Any time | 1 bright day, 2 dawn, 3 golden hour, 4 moonlit night, 5 storm, M sound, Esc pause |
+
+## The archipelago
+
+- **The Drift**: 15 floating islands with waterfalls and crystals underneath. Fourteen have room to land and walk around.
+- **Lantern Grotto**: a hollow mountain west of the beach, lit by crystals. Fly in through the east mouth and out the back.
+- **Lanterns**: 20 crystal targets. After 5, the wild dragons fly in formation with you for a minute; after all 20 they stay.
+- **Wild dragons**: five roam, two rest on the islands, and the giant Old One glides among them.
 
 ## Layout
 
-- `tools/bake_*.py` generate `public/baked/` (terrain, materials, foliage, rocks, Sagara, Raka). Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow.
-- `src/env.js` atmosphere, shadows from the land, times of day. `src/world/` terrain, ocean, clouds, rocks, flora, village, falls. `src/post.js` frame graph.
-- `src/heroes/` rigs, skin shading, foot planting, procedural animation. `src/game/` controller, camera, particles, sound.
+- `tools/bake_*.py` generate `public/baked/` (terrain, materials, foliage, rocks, floating islands and grotto, Sagara, Raka). Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow.
+- `src/env.js` atmosphere, shadows from the land, times of day. `src/world/` terrain, ocean, clouds, rocks, flora, village, falls, `skyland.js` (floating islands, grotto, crystals). `src/post.js` frame graph.
+- `src/heroes/` rigs, skin shading, foot planting, procedural animation. `src/game/` controller, camera, particles, sound, `blasts.js` (fire and lanterns), `flock.js` (wild dragons). `tools/decimate.mjs` makes the light models.
 
 ## Replacing the characters with sculpted models
 
