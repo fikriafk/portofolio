@@ -4,6 +4,7 @@ import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { U, TOD, applyTOD, loadData, finishData, makeSky, setSkyTex, makeLandShadow, keyShadow, sky, T } from './env.js';
 import { Ocean } from './world/ocean.js';
 import { makeRocks } from './world/rocks.js';
+import { makeSkyland } from './world/skyland.js';
 import { Flora } from './world/flora.js';
 import { makeVillage } from './world/village.js';
 import { makeFalls } from './world/falls.js';
@@ -15,7 +16,7 @@ import { positionLocal, normalize, vec3 } from 'three/tsl';
 export async function buildWorld(renderer, scene, q, step) {
   setLite(!!q.lite, q.mini); await loadData('./baked/', step);
   const W = { q, tick: [], tod: { ...TOD.day }, name: 'day' };
-  W.rocks = await makeRocks(scene, q); step?.(); finishData();
+  W.rocks = await makeRocks(scene, q); W.sky = await makeSkyland(scene, q, W.rocks); W.rocks.finish(); step?.(); finishData();
   const skyR = W.skyR = makeSky(renderer); setSkyTex(skyR.rt.texture); const land = makeLandShadow(renderer);
   if (q.mini) {
     T.matC.anisotropy = T.matN.anisotropy = 2; W.csm = {}; W.terrain = new Terrain(scene, q); W.ocean = new Ocean(renderer, scene, q); W.tick.push(() => W.ocean.update());

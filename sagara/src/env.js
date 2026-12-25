@@ -6,7 +6,7 @@ export const WORLD = 2048, N = 1024;
 export const U = {
   time: uniform(0), sunDir: uniform(new THREE.Vector3(0, 1, 0)), sunCol: uniform(new THREE.Color(1, 1, 1)), skyScale: uniform(1),
   haze: uniform(1), storm: uniform(0), night: uniform(0), wind: uniform(new THREE.Vector2(1, .35)), windAmp: uniform(1),
-  camPos: uniform(new THREE.Vector3()), cover: uniform(.5), mist: uniform(1), hero: uniform(new THREE.Vector3()), lamp: uniform(0), grassR: uniform(40), frame: uniform(0), waveAmp: uniform(1),
+  camPos: uniform(new THREE.Vector3()), cover: uniform(.5), mist: uniform(1), hero: uniform(new THREE.Vector3()), lamp: uniform(0), grassR: uniform(40), frame: uniform(0), waveAmp: uniform(1), glow: uniform(1), blast: uniform(new THREE.Vector4(0, -999, 0, 0)), blastCol: uniform(new THREE.Color(1, .4, .1)),
 };
 const RAY = vec3(5.8e-6, 13.5e-6, 33.1e-6), OZ = vec3(.65e-6, 1.88e-6, .085e-6), R0 = 6360e3, R1 = 6420e3;
 const PI = Math.PI;
@@ -104,5 +104,5 @@ export function applyTOD(s) {
   const t = optical(Math.sin(e), s.haze), k = s.I * (1 - .82 * s.storm); U.sunCol.value.setRGB(t[0] * k, t[1] * k, t[2] * k);
   if (s.night > 0) { const n = s.night; U.sunCol.value.r *= 1 - .25 * n; U.sunCol.value.b *= 1 + .12 * n; }
   if (s.el > 25 && s.night < .5 && s.storm < .5) { U.sunCol.value.g *= .95; U.sunCol.value.b *= .84; }
-  U.skyScale.value = s.I * (1 - .5 * s.night); U.haze.value = s.haze; U.cover.value = s.cover; U.storm.value = s.storm; U.night.value = s.night; U.windAmp.value = s.wind; U.mist.value = s.mist; U.waveAmp.value = s.wave; U.lamp.value = Math.min(1, s.night + s.storm * .6 + .35);
+  U.skyScale.value = s.I * (1 - .5 * s.night); U.haze.value = s.haze; U.cover.value = s.cover; U.storm.value = s.storm; U.night.value = s.night; U.windAmp.value = s.wind; U.mist.value = s.mist; U.waveAmp.value = s.wave; U.glow.value = 1 / s.exp; U.lamp.value = Math.min(1, s.night + s.storm * .6 + .35);
 }
