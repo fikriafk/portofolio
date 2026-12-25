@@ -7,12 +7,13 @@ import { makeRocks } from './world/rocks.js';
 import { Flora } from './world/flora.js';
 import { makeVillage } from './world/village.js';
 import { makeFalls } from './world/falls.js';
+import { setLite } from './mat.js';
 import { Terrain } from './world/terrain.js';
 import { positionLocal, normalize, vec3 } from 'three/tsl';
 
 export async function buildWorld(renderer, scene, q, step) {
-  await loadData('./baked/', step);
-  const W = { tick: [], tod: { ...TOD.golden }, name: 'golden' };
+  setLite(!!q.lite); await loadData('./baked/', step);
+  const W = { q, tick: [], tod: { ...TOD.golden }, name: 'golden' };
   W.rocks = await makeRocks(scene, q); step?.(); finishData();
   const skyR = W.skyR = makeSky(renderer); setSkyTex(skyR.rt.texture); const land = makeLandShadow(renderer);
   const sun = W.sun = new THREE.DirectionalLight(0xffffff, 1); sun.colorNode = Fn(() => U.sunCol.mul(keyShadow(positionWorld)))(); sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.camera.near = 1; sun.shadow.camera.far = 1400; sun.shadow.bias = -.0006; sun.shadow.normalBias = .09; sun.shadow.radius = 1.6;
@@ -23,7 +24,7 @@ export async function buildWorld(renderer, scene, q, step) {
   scene.environmentIntensity = .82;
   W.terrain = new Terrain(scene, q);
   W.ocean = new Ocean(renderer, scene, q); W.tick.push(() => W.ocean.update());
-  W.village = makeVillage(scene); W.falls = makeFalls(scene); W.flora = new Flora(scene, q, W); step?.();
+  W.village = makeVillage(scene, q); W.falls = makeFalls(scene, q); W.flora = new Flora(scene, q, W); step?.();
   W.tick.push(() => { for (const l of W.village.lights) l.intensity = U.lamp.value * (U.night.value > .5 ? 5 : 26); });
   W.relight(); return W;
 }

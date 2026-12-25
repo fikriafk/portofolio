@@ -13,7 +13,7 @@ const BODY = 1.86, FALLS = V(-70, 0, -128);
 export class Play {
   static async load(scene, W, snd, url = {}, base = './baked/') {
     const p = new Play(); Object.assign(p, { W, snd, scene }); const gd = (x, z, n) => { n && normalAt(x, z, .5, n); return Math.max(height(x, z), -1.4); }, gr = (x, z, n) => { const h = height(x, z), d = deckAt(x, z); if (d > h && d < p.ry + .7) { n && n.set(0, 1, 0); return d; } n && normalAt(x, z, .3, n); return h; };
-    p.ry = 5; p.gr = gr; p.gd = gd; [p.d, p.r] = await Promise.all([Dragon.load(scene, url.sagara || base + 'sagara.glb', gd), Raka.load(scene, url.raka || base + 'raka.glb', gr)]); p.fx = new Particles(scene);
+    p.ry = 5; p.gr = gr; p.gd = gd; [p.d, p.r] = await Promise.all([Dragon.load(scene, url.sagara || base + 'sagara.glb', gd), Raka.load(scene, url.raka || base + 'raka.glb', gr)]); p.fx = new Particles(scene, W.q);
     Object.assign(p, { st: 'walk', t: 0, k: {}, camYaw: -1.9, camPitch: -.10, arm: 4.3, mix: 0, piv: V(), shake: 0, fov: 55, v: 0, g: 0, aimP: 0, vy: 0, ground: true, land: null, msg: '', idleT: 0, time: 0, wetness: 0, cam: V(), look: V(), airT: 0, dspd: 0, stuck: 0 });
     p.r.place(262, 318, -1.9); p.d.place(268.5, 325, -2.35); p.ry = p.r.pos.y; p.piv.copy(p.r.pos).add(V(0, 1.5, 0)); p.update(1 / 60); return p;
   }

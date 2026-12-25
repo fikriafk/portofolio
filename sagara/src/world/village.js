@@ -34,7 +34,7 @@ function house(m, w, d, H, up) {     // origin at deck height; ridge along x
 const HOUSES = [[186, 262, .35, 6.4, 5, 5.2, 2.3], [168, 288, -.15, 7.6, 5.6, 5.8, 2.8], [150, 262, .7, 5.6, 4.6, 5, 2.1], [184, 352, -.5, 6.2, 5, 5.2, 2.3], [158, 344, .2, 8.6, 6.2, 6.5, 3.3], [138, 372, -.3, 5.8, 4.8, 5, 2.2], [132, 300, 1.2, 6, 5, 5.2, 2.4], [118, 334, .1, 6.6, 5, 5.3, 2.5], [166, 392, -.9, 5.8, 4.6, 5, 2.1]];
 const DECK = 2.45;
 export const DECKS = [];
-export function makeVillage(scene) {
+export function makeVillage(scene, qual) {
   const m = new M(), lan = [];
   const walk = (x0, z0, x1, z1, y0 = DECK, y1 = DECK, w = 1.9) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / .36), a = Math.atan2(-(z1 - z0), x1 - x0); DECKS.push({ x0, z0, x1, z1, y0, y1, w: w / 2 + .15 }); m.at(x0, 0, z0, a); for (let i = 0; i < n; i++) { const x = (i + .5) * l / n, y = y0 + (y1 - y0) * i / n; m.beam(V(x, y - .03 + Math.sin(i * 7.7) * .008, -w / 2 - Math.random() * .08), V(x, y - .03, w / 2 + Math.random() * .08), .32, .06); } for (const s of [-1, 1]) m.beam(V(0, y0 - .16, s * w * .36), V(l, y1 - .16, s * w * .36), .14, .2); for (let x = .4; x < l; x += 3.4) for (const s of [-1, 1]) { const y = y0 + (y1 - y0) * x / l; m.post(V(x, y - 9, s * (w / 2 + .05)), V(x, y + (s > 0 ? 1.0 : .15), s * (w / 2 + .05)), .085, .07, 7); if (s > 0 && x + 3.4 < l) for (let k = 0; k < 5; k++) { const f = (k) => 1 - .24 * Math.sin(k / 5 * Math.PI), yy = (k) => y + (y1 - y0) * 3.4 / l * k / 5; m.beam(V(x + k * .68, yy(k) - .08 + f(k) - .0, w / 2 + .05), V(x + (k + 1) * .68, yy(k + 1) - .08 + f(k + 1), w / 2 + .05), .035, .035, L.cloth); } } };
   walk(236, 322, 214, 322, 2.35, DECK, 2.6); walk(214, 322, 112, 318, DECK, DECK, 2.4); walk(182, 321, 176, 268); walk(160, 320, 152, 268); walk(176, 321, 180, 346); walk(146, 319, 146, 366); walk(160, 366, 146, 366); walk(136, 319, 132, 306);
@@ -51,7 +51,7 @@ export function makeVillage(scene) {
   mat.normalNode = toView(bend(n, attribute('a_t', 'vec3').mul(s.x).add(attribute('a_b', 'vec3').mul(s.y)), .42));
   mat.emissiveNode = lamp.select(vec3(1, .50, .16).mul(U.lamp.mul(1.6)), win.select(vec3(1, .46, .14).mul(lat.oneMinus()).mul(U.lamp).mul(.30), dark.select(vec3(1, .42, .12).mul(U.lamp).mul(.05), vec3(0)))).mul(mix(1, .11, U.night));
   const mesh = new THREE.Mesh(m.geo(), mat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-  const lights = []; for (const p of [[214, 4.4, 322.4], [168, 4.4, 300], [158, 4.6, 330]]) { const L_ = new THREE.PointLight(0xff9440, 0, 30, 1.8); L_.position.set(...p); scene.add(L_); lights.push(L_); }
+  const lights = []; if (!qual.lite) for (const p of [[214, 4.4, 322.4], [168, 4.4, 300], [158, 4.6, 330]]) { const L_ = new THREE.PointLight(0xff9440, 0, 30, 1.8); L_.position.set(...p); scene.add(L_); lights.push(L_); }
   return { mesh, lights, tris: m.i.length / 3 };
 }
 // walkable deck height at a point, or -inf

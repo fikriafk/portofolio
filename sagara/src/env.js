@@ -6,7 +6,7 @@ export const WORLD = 2048, N = 1024;
 export const U = {
   time: uniform(0), sunDir: uniform(new THREE.Vector3(0, 1, 0)), sunCol: uniform(new THREE.Color(1, 1, 1)), skyScale: uniform(1),
   haze: uniform(1), storm: uniform(0), night: uniform(0), wind: uniform(new THREE.Vector2(1, .35)), windAmp: uniform(1),
-  camPos: uniform(new THREE.Vector3()), cover: uniform(.5), mist: uniform(1), hero: uniform(new THREE.Vector3()), lamp: uniform(0), frame: uniform(0), waveAmp: uniform(1),
+  camPos: uniform(new THREE.Vector3()), cover: uniform(.5), mist: uniform(1), hero: uniform(new THREE.Vector3()), lamp: uniform(0), grassR: uniform(40), frame: uniform(0), waveAmp: uniform(1),
 };
 const RAY = vec3(5.8e-6, 13.5e-6, 33.1e-6), OZ = vec3(.65e-6, 1.88e-6, .085e-6), R0 = 6360e3, R1 = 6420e3;
 const PI = Math.PI;

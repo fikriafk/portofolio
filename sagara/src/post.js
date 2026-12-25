@@ -10,9 +10,9 @@ import { volumetrics, stars } from './world/clouds.js';
 
 export function makePost(renderer, scene, camera, q) {
   const rp = new THREE.RenderPipeline(renderer); rp.outputColorTransform = false;
-  const sp = pass(scene, camera, { samples: 0 }); const M = mrt({ output, normal: vec4(packNormalToRGB(normalView), 1), velocity }); M.setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)); sp.setMRT(M);
-  sp.getTexture('normal').type = THREE.UnsignedByteType; const v = sp.getTexture('velocity'); v.type = THREE.HalfFloatType; v.format = THREE.RGFormat;
-  const col = sp.getTextureNode('output'), dep = sp.getTextureNode('depth'), vel = sp.getTextureNode('velocity');
+  const full = q.taa || q.ao, sp = pass(scene, camera, { samples: q.msaa || 0 }); if (full) { const M = mrt({ output, normal: vec4(packNormalToRGB(normalView), 1), velocity }); M.setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)); sp.setMRT(M);
+  sp.getTexture('normal').type = THREE.UnsignedByteType; const v = sp.getTexture('velocity'); v.type = THREE.HalfFloatType; v.format = THREE.RGFormat; }
+  const col = sp.getTextureNode('output'), dep = sp.getTextureNode('depth'), vel = full && sp.getTextureNode('velocity');
   const E = { invP: uniform(new THREE.Matrix4()), camW: uniform(new THREE.Matrix4()), exposure: uniform(1), focus: uniform(8), range: uniform(400), bokeh: uniform(0), speed: uniform(0), flash: uniform(0) };
   const worldAt = (uv, d) => { const ndc = vec3(uv.x.mul(2).sub(1), uv.y.oneMinus().mul(2).sub(1), renderer.coordinateSystem === THREE.WebGPUCoordinateSystem ? d : d.mul(2).sub(1)), p = E.invP.mul(vec4(ndc, 1)); return E.camW.mul(vec4(p.xyz.div(p.w), 1)).xyz; };
   const rays = (uv) => { const d = dep.sample(uv).r, w = worldAt(uv, min(d, .99999)), bg = d.greaterThan(.99999), dir = normalize(w.sub(U.camPos)); return { d, bg, dir, dist: bg.select(float(40000), w.distance(U.camPos)), w }; };

@@ -15,16 +15,17 @@ export function height(x, z) {
 }
 export function normalAt(x, z, e = .6, o = new THREE.Vector3()) { return o.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); }
 
-export function terrainMaterial() {
+export function terrainMaterial(q = {}) {
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
   const tn = texture(T.texN, wuv(P.xz)), th = texture(T.texH, wuv(P.xz), 0), nx = tn.x.mul(255 / 127).sub(128 / 127), nz_ = tn.y.mul(255 / 127).sub(128 / 127), n = normalize(vec3(nx, sqrt(max(float(1).sub(nx.mul(nx)).sub(nz_.mul(nz_)), .004)), nz_)).toVar();
   const flow = tn.z, ao = tn.w, k = smoothstep(.35, .62, texture3Dlod(P.mul(.013)).b), k2 = texture3Dlod(P.mul(.0043).add(.3)).b, dist = P.distance(cameraPosition), far = smoothstep(60, 420, dist);
-  const nearK = smoothstep(22, 3, dist), mic = nrh(L.sand, P.xz.mul(1.63)), mic2 = nrh(L.floor, P.xz.mul(1.21));
+  const nearK = smoothstep(22, 3, dist), mic = nrh(L.sand, P.xz.mul(1.63)), mic2 = q.lite ? mic : nrh(L.floor, P.xz.mul(1.21));
   const steep = smoothstep(.80, .62, n.y.add(k.sub(.5).mul(.16))), y = P.y;
   const lime = smoothstep(120, 40, max(abs(P.x.add(600)).sub(180), P.z.negate().add(270)));            // southern karst isles are limestone
   const kk = max(k, far);
-  const sand = top(L.sand, P, .23, k.mul(.7)), floor = top(L.floor, P, .27, kk), moss = top(L.moss, P, .36, kk), sco = top(L.scoria, P, .16, kk), rock = cliff(L.basalt, P, n, .115, kk), rockL = cliff(L.lime, P, n, .085, kk);
-  moss.g = moss.g.mul(.38); moss.col = moss.col.mul(vec3(.62, .66, .55)); sand.g = sand.g.mul(.24); floor.g = floor.g.mul(.42); floor.col = min(floor.col, vec3(.105, .082, .062)).mul(mix(.75, 1.2, texture3Dlod(P.mul(.09)).b));
+  const sand = top(L.sand, P, .23, k.mul(.7)), floor = top(L.floor, P, .27, kk), moss = top(L.moss, P, .36, kk), sco = q.lite ? { ...floor, col: floor.col.mul(vec3(.75, .55, .50)) } : top(L.scoria, P, .16, kk), rock = cliff(L.basalt, P, n, .115, kk), rockL = q.lite ? { ...rock, col: vec3(dot(rock.col, vec3(.33))).mul(vec3(2.6, 2.5, 2.25)) } : cliff(L.lime, P, n, .085, kk);
+  moss.g = moss.g.mul(.38); moss.col = moss.col.mul(vec3(.80, .92, .62)); sand.g = sand.g.mul(.24); floor.g = floor.g.mul(.42); floor.col = min(floor.col, vec3(.105, .082, .062)).mul(mix(.75, 1.2, texture3Dlod(P.mul(.09)).b));
+  floor.col = mix(floor.col, moss.col.mul(1.15), smoothstep(4.2, 6, y).mul(.5));
   let g = hblend(floor, moss, smoothstep(.40, .66, k2.add(k.sub(.5).mul(.4))));
   const ash = smoothstep(205, 300, y.add(k2.sub(.5).mul(130)).add(n.y.mul(20)));
   g = hblend(g, sco, ash);
@@ -45,7 +46,7 @@ export function terrainMaterial() {
 }
 const CH = 128, NC = WORLD / CH, RES = [128, 64, 32, 16, 8], RANGE = [150, 330, 640, 1100, 1e9];
 export class Terrain {
-  constructor(scene, q) { this.scene = scene; this.mat = terrainMaterial(); this.q = q; this.ch = []; this.queue = []; this.idx = RES.map((r) => this.index(r)); for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) { const x = -1024 + (i + .5) * CH, z = -1024 + (j + .5) * CH, c = { x, z, lod: 9, want: 4, m: new THREE.Mesh(new THREE.BufferGeometry(), this.mat), cache: {} }; c.m.position.set(x, 0, z); c.m.receiveShadow = true; c.m.matrixAutoUpdate = false; c.m.updateMatrix(); this.build(c, 4); scene.add(c.m); this.ch.push(c); } }
+  constructor(scene, q) { this.scene = scene; this.mat = terrainMaterial(q); this.q = q; this.ch = []; this.queue = []; this.idx = RES.map((r) => this.index(r)); for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) { const x = -1024 + (i + .5) * CH, z = -1024 + (j + .5) * CH, c = { x, z, lod: 9, want: 4, m: new THREE.Mesh(new THREE.BufferGeometry(), this.mat), cache: {} }; c.m.position.set(x, 0, z); c.m.receiveShadow = true; c.m.matrixAutoUpdate = false; c.m.updateMatrix(); this.build(c, 4); scene.add(c.m); this.ch.push(c); } }
   index(r) { const w = r + 1, o = [], A = (a, b, c, d) => o.push(a, c, b, b, c, d); for (let j = 0; j < r; j++) for (let i = 0; i < r; i++) A(j * w + i, j * w + i + 1, (j + 1) * w + i, (j + 1) * w + i + 1); const base = w * w, e = [(i) => i, (i) => (w - 1) * w + i, (i) => i * w, (i) => i * w + w - 1]; e.forEach((f, s) => { for (let i = 0; i < r; i++) { const a = f(i), b = f(i + 1), c = base + s * w + i, d = c + 1; s === 0 || s === 3 ? A(b, a, d, c) : A(a, b, c, d); } }); return new THREE.BufferAttribute(new Uint32Array(o), 1); }
   build(c, l) {
     if (!c.cache[l]) {
@@ -55,12 +56,12 @@ export class Terrain {
       const sk = 1.5 + s * 1.2; for (const f of [(i) => i, (i) => (w - 1) * w + i, (i) => i * w, (i) => i * w + w - 1]) for (let i = 0; i < w; i++) { const o = f(i) * 3; put(p[o], p[o + 1] - sk, p[o + 2]); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(this.idx[l]); g.boundingBox = new THREE.Box3(new THREE.Vector3(-64, lo - sk, -64), new THREE.Vector3(64, hi, 64)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); c.cache[l] = g; c.hi = hi;
     }
-    c.m.geometry = c.cache[l]; c.lod = l; c.m.castShadow = l < 3; c.m.visible = c.hi > -9;
+    c.m.geometry = c.cache[l]; c.lod = l; c.m.castShadow = l < (this.q.lite ? 0 : 3); c.m.visible = c.hi > -9;
     if (l > 0 && c.cache[0]) { c.cache[0].dispose(); delete c.cache[0]; }      // the heavy level is streamed in and out
   }
   update(cam, budget = 2) {
     const s = this.q.terrain; this.queue.length = 0;
-    for (const c of this.ch) { const d = Math.hypot(Math.max(Math.abs(c.x - cam.x) - 64, 0), Math.max(Math.abs(c.z - cam.z) - 64, 0), Math.max(cam.y - (c.hi || 0), 0) * .6); let l = 0; while (d > RANGE[l] * s * (l === c.lod ? 1.08 : 1)) l++; if (l !== c.lod) { c.d = d; c.want = l; this.queue.push(c); } }
+    for (const c of this.ch) { const d = Math.hypot(Math.max(Math.abs(c.x - cam.x) - 64, 0), Math.max(Math.abs(c.z - cam.z) - 64, 0), Math.max(cam.y - (c.hi || 0), 0) * .6); let l = 0; while (d > RANGE[l] * s * (l === c.lod ? 1.08 : 1)) l++; l = Math.max(l, this.q.tmin || 0); if (l !== c.lod) { c.d = d; c.want = l; this.queue.push(c); } }
     this.queue.sort((a, b) => a.d - b.d); for (let i = 0; i < Math.min(budget, this.queue.length); i++) this.build(this.queue[i], this.queue[i].want); return this.queue.length;
   }
 }

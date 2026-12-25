@@ -73,9 +73,9 @@ def saddle(x, y, z):    # leather pad + girths hugging the body just ahead of th
     pad = max(abs(z-1.86-.10*(ax/.4)**2)-.36, .06-q); roll = .035*np.exp(-((z-2.18)/.06)**2)+.06*np.exp(-((z-1.52)/.07)**2)
     e = max(d-.028-roll*max(0., 1-(ax/.34)**2), pad); g = min(abs(z-1.70+.12*(y-1.9))-.05, abs(z-2.10+.05*(y-2.1))-.045); return min(max(e, -(d+.03)), max(max(d-.026, g), -(d+.03)))
 FB, FS = field(body), field(saddle)
-print('body');  B1 = mesh(FB, (-3.45, -.02, -9.35), (3.45, 3.9, 4.86), .032, 90000)
-print('head');  H1 = mesh(FB, (-.36, 3.0, 4.80), (.36, 4.25, 6.05), .0125, 60000, ao=(.012, .03, .07, .15))
-sd = mesh(FS, (-.75, 1.1, 1.3), (.75, 2.75, 2.6), .016, 22000)
+print('body');  B1 = mesh(FB, (-3.45, -.02, -9.35), (3.45, 3.9, 4.86), .032, 46000)
+print('head');  H1 = mesh(FB, (-.36, 3.0, 4.80), (.36, 4.25, 6.05), .0125, 26000, ao=(.012, .03, .07, .15))
+sd = mesh(FS, (-.75, 1.1, 1.3), (.75, 2.75, 2.6), .016, 9000)
 # skeleton
 def at(z): i = np.interp(z, S[:, 0], np.arange(len(S))); return np.array([0, np.interp(i, np.arange(len(S)), S[:, 1]), z])
 bones = [('root', -1, (0, 1.86, 0)), ('hips', 0, at(-1.0)), ('chest', 0, at(.7))]

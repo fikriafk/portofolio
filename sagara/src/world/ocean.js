@@ -4,13 +4,13 @@ import { Fn, uniformArray, uv, vec2, vec3, vec4, float, int, Loop, sin, cos, tex
 import { U, T, wuv, sky, keyShadow, landShadow, texture3Dlod, cloudShadow } from '../env.js';
 import { nrh, toView } from '../mat.js';
 
-const LS = [118, 17.3], RESN = 256;
+const LS = [118, 17.3], RESN0 = 256;
 function spectrum(L, n, lo, hi, seed) {
   let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, W = [], th = Math.atan2(.35, 1);
   for (let i = 0; i < n; i++) { const wl = lo * Math.pow(hi / lo, (i + r()) / n), a = th + (r() + r() + r() - 1.5) * 1.35, k = 2 * Math.PI / wl; let nx = Math.round(Math.cos(a) * k * L / (2 * Math.PI)), nz = Math.round(Math.sin(a) * k * L / (2 * Math.PI)); if (!nx && !nz) nx = 1; const kx = nx * 2 * Math.PI / L, kz = nz * 2 * Math.PI / L, K = Math.hypot(kx, kz), l = 2 * Math.PI / K; W.push([kx, kz, .0125 * Math.pow(l, .92) * Math.exp(-Math.pow(l / 62, 2)) * (14 / Math.sqrt(n * 6)), r() * 6.283, Math.sqrt(9.81 * K)]); } return W;
 }
 export class Ocean {
-  constructor(renderer, scene, q) {
+  constructor(renderer, scene, q) { const RESN = q.ores || RESN0;
     this.r = renderer; this.q = q; this.casc = LS.map((L, i) => {
       const W = spectrum(L, q.waves, i ? .5 : 7, i ? 6.5 : L * .75, 77 + i * 991), A = uniformArray(W.map((w) => new THREE.Vector4(w[0], w[1], w[2], w[3]))), O = uniformArray(W.map((w) => new THREE.Vector4(w[4], 0, 0, 0)));
       const mk = (f) => { const rt = new THREE.RenderTarget(RESN, RESN, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); rt.texture.wrapS = rt.texture.wrapT = THREE.RepeatWrapping; rt.texture.anisotropy = 8; const m = new THREE.NodeMaterial(); m.fragmentNode = Fn(() => { const p = uv().mul(L), o = vec4(0).toVar(); Loop(W.length, ({ i: k }) => { const w = A.element(k), t = dot(w.xy, p).sub(O.element(k).x.mul(U.time)).add(w.w), S = sin(t), C = cos(t), K = length(w.xy); f(o, w, S, C, K); }); return o; })(); return { rt, quad: new THREE.QuadMesh(m) }; };

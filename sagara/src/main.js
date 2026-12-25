@@ -10,15 +10,15 @@ import { T, N } from './env.js';
 import { capture } from './capture.js';
 
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), headless = Q.has('test');
-const qn = Q.get('q') || (() => { try { return localStorage.getItem('sagara.q'); } catch { return null; } })() || 'high', q = { ...(QUALITY[qn] || QUALITY.high) };
+const qn = Q.get('q') || (() => { try { return localStorage.getItem('sagara.q'); } catch { return null; } })() || 'low', q = { ...(QUALITY[qn] || QUALITY.low) };
 const canvas = $('#c'), renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', trackTimestamp: false });
 await renderer.init(); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, .15, 30000);
 let n = 0; const W = await buildWorld(renderer, scene, q, () => { $('#load u').style.width = (++n / 6 * 60) + '%'; });
 const snd = new Sound(), G = await Play.load(scene, W, snd, { sagara: Q.get('sagara'), raka: Q.get('raka') });
 const post = makePost(renderer, scene, camera, q);
-const size = (w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 1.5) * q.pr) => { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); W.csm.camera && W.csm.updateFrustums(); }; size(); addEventListener('resize', () => size());
-let frame = 0, lf = 0; const draw = () => { U.frame.value = frame++ % 64; post.E.exposure.value = W.tod.exp; post.render(); };
+let dyn = 1; const size = (w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, Math.sqrt(q.mp * 1e6 / (w * h))) * dyn) => { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); W.csm.camera && W.csm.updateFrustums(); }; size(); addEventListener('resize', () => { size(); dirty = 2; });
+let frame = 0, lf = 0, dirty = 2; const draw = () => { U.frame.value = frame++ % 64; post.E.exposure.value = W.tod.exp; post.render(); };
 const view = () => { camera.position.copy(G.cam); camera.up.set(0, 1, 0); camera.lookAt(G.look); camera.rotateZ(-(G.roll || 0)); if (Math.abs(camera.fov - G.fov) > .02) { camera.fov = G.fov; camera.updateProjectionMatrix(); if (Math.abs(lf - G.fov) > 1.5 && W.csm.camera) { lf = G.fov; W.csm.updateFrustums(); } } post.E.focus.value = G.cam.distanceTo(G.r.pos); post.E.bokeh.value = G.st === 'walk' ? .22 : .08; };
 // time of day eases between presets
 let tr = null; const NAMES = { golden: 'Golden hour', dawn: 'Dawn', night: 'Moonlit night', storm: 'Storm' };
@@ -40,10 +40,19 @@ const lock = () => { try { canvas.requestPointerLock()?.catch?.(() => { }); } ca
 const play = () => { playing = true; menu.hidden = true; snd.start(); lock(); }, pause = () => { playing = false; menu.hidden = false; $('#go').textContent = 'Resume'; release(); snd.c?.suspend(); };
 $('#go').onclick = play; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && cmd.hidden) pause(); });
 const btn = (p, t, on, f) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', on); b.onclick = f; p.append(b); return b; };
-const TB = Object.fromEntries(['dawn', 'golden', 'night', 'storm'].map((k) => [k, btn($('#tod'), NAMES[k], k === W.name, () => setTOD(k, 2.5))])); function marks() { for (const k in TB) TB[k].setAttribute('aria-pressed', k === W.name); }
+const TB = Object.fromEntries(['dawn', 'golden', 'night', 'storm'].map((k) => [k, btn($('#tod'), NAMES[k], k === W.name, () => { setTOD(k, 0); marks(); dirty = 2; })])); function marks() { for (const k in TB) TB[k].setAttribute('aria-pressed', k === W.name); }
 for (const k of ['low', 'high', 'ultra']) btn($('#qual'), QUALITY[k].name, k === qn, () => { try { localStorage.setItem('sagara.q', k); if (!Q.has('q')) return location.reload(); } catch { } const u = new URL(location); u.searchParams.set('q', k); location.href = u; });
 const hints = () => { if (G.msg) return G.msg; if (G.st === 'walk') return G.near() ? 'E  mount Sagara' : ''; if (G.st === 'ride' && G.t > .6 && G.dspd < 1) return 'F  take off    E  dismount'; if (G.st === 'fly' && G.d.pos.y - Math.max(height(G.d.pos.x, G.d.pos.z), 0) < 40 && height(G.d.pos.x, G.d.pos.z) > .7) return 'F  land'; return ''; };
 let ht = ''; const hud = () => { const t = playing ? hints() : ''; if (t !== ht) { ht = t; if (t) hint.textContent = t; hint.classList.toggle('on', !!t); } };
 sim(1 / 60); view(); $('#load').classList.add('off'); menu.hidden = headless; S.ready = true;
-let last = performance.now(), acc = 0, cnt = 0; const loop = (now) => { const dt = Math.min((now - last) / 1000, .1); last = now; acc += dt; cnt++; if (acc > .5) { $('#fps').textContent = `${Math.round(cnt / acc)} FPS  ${q.name}`; acc = cnt = 0; } if (playing) sim(dt); else { U.time.value += dt; tickTOD(dt); } hud(); view(); W.terrain.update(camera.position); W.flora.update(camera.position); for (const f of W.tick) f(dt, camera); draw(); }; S.loop = loop;
+// Nothing is drawn while the menu is up except a still after a change, so an idle page costs nothing.
+let last = performance.now(), acc = 0, cnt = 0, slow = 0, good = 0, due = 0; S.stat = { drawn: 0 };
+const frameOnce = (dt) => { hud(); view(); W.terrain.update(camera.position, 1); W.flora.update(camera.position, 1); for (const f of W.tick) f(dt, camera); draw(); S.stat.drawn++; };
+const adapt = (ms) => { if (ms > 20.5) { good = 0; if (++slow >= 2 && dyn > .5) { dyn = Math.max(.5, dyn * (ms > 34 ? .75 : .87)); slow = 0; size(); } } else { slow = 0; if (ms < 17.6 && dyn < 1) { if (++good >= 12) { dyn = Math.min(1, dyn * 1.08); good = 0; size(); } } else good = 0; } };
+const loop = (now) => {
+  if (!playing) { last = now; acc = cnt = 0; if (dirty > 0) { dirty--; U.time.value += .016; frameOnce(0); } return; }
+  if (now < due - 1.5) return; due = Math.max(due + 1000 / 60, now - 8);       // cap near 60 on fast displays: less heat, same feel
+  const dt = Math.min((now - last) / 1000, .1); last = now; acc += dt; cnt++; sim(dt); frameOnce(dt);
+  if (acc > .5) { $('#fps').textContent = `${Math.round(cnt / acc)} FPS  ${q.name} ${Math.round(dyn * 100)}%`; adapt(acc / cnt * 1000); acc = cnt = 0; }
+}; S.loop = loop; S.adapt = adapt; S.dyn = () => dyn;
 if (!headless) renderer.setAnimationLoop(loop);
