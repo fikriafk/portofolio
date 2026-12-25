@@ -1,0 +1,12 @@
+<!doctype html><body style="margin:0"><script type="module">
+import * as THREE from 'three/webgpu'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {attribute,vec3,mix,float} from 'three/tsl';
+const q=new URLSearchParams(location.search);const r=new THREE.WebGPURenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.toneMapping=THREE.AgXToneMapping;document.body.append(r.domElement);await r.init();r.shadowMap.enabled=true;
+const s=new THREE.Scene();s.background=new THREE.Color(.45,.55,.65);s.add(new THREE.HemisphereLight(0xbfd8ff,0x40382c,1.6));const l=new THREE.DirectionalLight(0xffdfb0,5);l.position.set(8,9,6);s.add(l);
+const g=(await new GLTFLoader().loadAsync('/baked/'+q.get('m'))).scene;s.add(g);
+g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const m=o.material=new THREE.MeshStandardNodeMaterial({side:2,roughness:.55});
+ if(o.geometry.attributes._mat){const a=attribute('_mat','vec4');m.colorNode=(q.get('m')[0]==='r'?mix(vec3(.75,.45,.3),vec3(.08,.12,.4),a.x.clamp()).mul(a.x.greaterThan(1.5).select(float(.5),1)).add(a.x.greaterThan(2.5).select(vec3(.3,.16,.05),0)):mix(vec3(.06,.28,.3),vec3(.6,.55,.42),a.x.clamp())).mul(a.y)}else if(o.geometry.attributes._ao)m.colorNode=vec3(.6,.55,.47).mul(attribute('_ao','vec2').x);else m.color.set(o.name.includes('Eye')?0xffa020:0x35606a)}});
+if(q.get('m')[1]==='o'){let i=0;const P={stackA_0:[-90,0],stackB_0:[-55,0],arch_0:[20,-20],cave_0:[170,-40],boulder0_0:[0,60]};g.traverse(o=>{if(o.isMesh){const p=P[o.name];o.visible=!!p;if(p)o.position.set(p[0],0,p[1])}})}const c=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.05,900);window.g=g;window.T=THREE;
+import {capture} from '/src/capture.js';const pl=new THREE.RenderPipeline(r);import {pass} from 'three/tsl';pl.outputNode=pass(s,c);
+window.shot=(p,t)=>{c.position.set(...p);c.lookAt(...t);return capture(r,()=>pl.render(),innerWidth,innerHeight)};window.ready=1;
+</script>

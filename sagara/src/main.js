@@ -1,0 +1,21 @@
+import * as THREE from 'three/webgpu';
+import { U, TOD } from './env.js';
+import { QUALITY } from './quality.js';
+import { buildWorld } from './world.js';
+import { makePost } from './post.js';
+import { capture } from './capture.js';
+
+const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), headless = Q.has('test');
+const qn = Q.get('q') || (() => { try { return localStorage.getItem('sagara.q'); } catch { return null; } })() || 'high', q = { ...(QUALITY[qn] || QUALITY.high) };
+const canvas = $('#c'), renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', trackTimestamp: false });
+await renderer.init(); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, .15, 30000);
+let n = 0; const W = await buildWorld(renderer, scene, q, () => { $('#load u').style.width = (++n / 6 * 60) + '%'; });
+const post = makePost(renderer, scene, camera, q);
+const size = (w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 1.5) * q.pr) => { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; size(); addEventListener('resize', () => size());
+let frame = 0; const draw = () => { U.frame.value = frame++ % 64; post.E.exposure.value = W.tod.exp; post.render(); };
+const S = window.__sagara = { W, U, scene, camera, renderer, post, THREE, q };
+S.setTOD = (k) => { W.tod = { ...TOD[k] }; W.name = k; W.relight(); };
+S.shot = async (w, h, pos, look, frames = 6, fov = 55) => { size(w, h, 1); camera.fov = fov; camera.updateProjectionMatrix(); if (pos) { camera.position.set(...pos); camera.lookAt(...look); } while (W.terrain.update(camera.position, 40)); for (const f of W.tick) f(0, camera, true); for (let i = 0; i < frames - 1; i++) await capture(renderer, draw, w, h); return capture(renderer, draw, w, h); };
+$('#load').classList.add('off'); S.ready = true;
+if (!headless) renderer.setAnimationLoop(() => { W.terrain.update(camera.position); draw(); });

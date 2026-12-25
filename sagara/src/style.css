@@ -1,0 +1,4 @@
+html,body{margin:0;height:100%;background:#0b1518;color:#eef3ee;font:15px/1.45 "Optima","Candara","Segoe UI",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:18px;text-align:center;background:#0b1518;transition:opacity 1.2s;z-index:5}
+#load b{font-size:44px;letter-spacing:.32em;font-weight:400;padding-left:.32em}#load i{width:260px;height:2px;background:#25383b;margin:auto}#load u{display:block;height:100%;width:0;background:#d99a5b;transition:width .3s}#load.off{opacity:0;pointer-events:none}#load p{max-width:46ch}

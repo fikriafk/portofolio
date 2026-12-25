@@ -1,0 +1,24 @@
+import * as THREE from 'three/webgpu';
+import { positionWorld, Fn } from 'three/tsl';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import { U, TOD, applyTOD, loadData, finishData, makeSky, setSkyTex, makeLandShadow, keyShadow, sky, T } from './env.js';
+import { Ocean } from './world/ocean.js';
+import { makeRocks } from './world/rocks.js';
+import { Terrain } from './world/terrain.js';
+import { positionLocal, normalize, vec3 } from 'three/tsl';
+
+export async function buildWorld(renderer, scene, q, step) {
+  await loadData('./baked/', step);
+  const W = { tick: [], tod: { ...TOD.golden }, name: 'golden' };
+  W.rocks = await makeRocks(scene, q); step?.(); finishData();
+  const skyR = W.skyR = makeSky(renderer); setSkyTex(skyR.rt.texture); const land = makeLandShadow(renderer);
+  const sun = W.sun = new THREE.DirectionalLight(0xffffff, 1); sun.colorNode = Fn(() => U.sunCol.mul(keyShadow(positionWorld)))(); sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.camera.near = 1; sun.shadow.camera.far = 1400; sun.shadow.bias = -.0006; sun.shadow.normalBias = .09; sun.shadow.radius = 1.6;
+  const csm = new CSMShadowNode(sun, { cascades: q.casc, maxFar: q.far, mode: 'practical', lightMargin: 420 }); csm.fade = true; sun.shadow.shadowNode = csm; scene.add(sun, sun.target); W.csm = csm;
+  // ambient: image-based from the analytic sky
+  const envS = new THREE.Scene(), dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide })); dome.material.colorNode = sky(normalize(positionLocal)); envS.add(dome); const pm = new THREE.PMREMGenerator(renderer); let env;
+  W.relight = () => { applyTOD(W.tod); skyR.render(); land.render(); const n = pm.fromScene(envS, 0, .1, 100); scene.environment = n.texture; env?.dispose(); env = n; const s = U.sunDir.value; sun.position.copy(s).multiplyScalar(500); sun.target.position.set(0, 0, 0); };
+  scene.environmentIntensity = 1.15;
+  W.terrain = new Terrain(scene, q);
+  W.ocean = new Ocean(renderer, scene, q); W.tick.push(() => W.ocean.update());
+  W.relight(); return W;
+}
