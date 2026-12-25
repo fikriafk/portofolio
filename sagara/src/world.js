@@ -13,7 +13,7 @@ import { positionLocal, normalize, vec3 } from 'three/tsl';
 
 export async function buildWorld(renderer, scene, q, step) {
   setLite(!!q.lite); await loadData('./baked/', step);
-  const W = { q, tick: [], tod: { ...TOD.golden }, name: 'golden' };
+  const W = { q, tick: [], tod: { ...TOD.day }, name: 'day' };
   W.rocks = await makeRocks(scene, q); step?.(); finishData();
   const skyR = W.skyR = makeSky(renderer); setSkyTex(skyR.rt.texture); const land = makeLandShadow(renderer);
   const sun = W.sun = new THREE.DirectionalLight(0xffffff, 1); sun.colorNode = Fn(() => U.sunCol.mul(keyShadow(positionWorld)))(); sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.camera.near = 1; sun.shadow.camera.far = 1400; sun.shadow.bias = -.0006; sun.shadow.normalBias = .09; sun.shadow.radius = 1.6;

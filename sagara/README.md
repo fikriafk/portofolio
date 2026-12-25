@@ -16,7 +16,7 @@ Use a desktop browser with WebGPU. `?q=low|high|ultra` forces a preset (`low` is
 | On foot | WASD walk, Shift run, Space jump, mouse camera, E mount |
 | Mounted | WASD walk Sagara, Shift run, F or Enter then `fly`, E dismount |
 | Flight | Mouse steer, W flap, S brake, A/D bank, Shift dive, Space climb, F or Enter then `land` |
-| Any time | 1 dawn, 2 golden hour, 3 moonlit night, 4 storm, M sound, Esc pause |
+| Any time | 1 bright day, 2 dawn, 3 golden hour, 4 moonlit night, 5 storm, M sound, Esc pause |
 
 ## Layout
 

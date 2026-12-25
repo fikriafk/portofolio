@@ -23,8 +23,8 @@ export function terrainMaterial(q = {}) {
   const steep = smoothstep(.80, .62, n.y.add(k.sub(.5).mul(.16))), y = P.y;
   const lime = smoothstep(120, 40, max(abs(P.x.add(600)).sub(180), P.z.negate().add(270)));            // southern karst isles are limestone
   const kk = max(k, far);
-  const sand = top(L.sand, P, .23, k.mul(.7)), floor = top(L.floor, P, .27, kk), moss = top(L.moss, P, .36, kk), sco = q.lite ? { ...floor, col: floor.col.mul(vec3(.75, .55, .50)) } : top(L.scoria, P, .16, kk), rock = cliff(L.basalt, P, n, .115, kk), rockL = q.lite ? { ...rock, col: vec3(dot(rock.col, vec3(.33))).mul(vec3(2.6, 2.5, 2.25)) } : cliff(L.lime, P, n, .085, kk);
-  moss.g = moss.g.mul(.38); moss.col = moss.col.mul(vec3(.80, .92, .62)); sand.g = sand.g.mul(.24); floor.g = floor.g.mul(.42); floor.col = min(floor.col, vec3(.105, .082, .062)).mul(mix(.75, 1.2, texture3Dlod(P.mul(.09)).b));
+  const sand = top(L.sand, P, .23, k.mul(.7)), floor = top(L.floor, P, .27, kk), moss = top(L.moss, P, .36, kk), sco = q.lite ? { ...floor, col: floor.col.mul(vec3(.75, .55, .50)) } : top(L.scoria, P, .16, kk), rock = cliff(L.basalt, P, n, .115, kk), rockL = q.lite ? { ...rock, col: rock.col.mul(vec3(1.05, 1.12, 1.2)) } : cliff(L.lime, P, n, .085, kk);
+  moss.g = moss.g.mul(.38); moss.col = moss.col.mul(vec3(1.35, 1.55, 1.2)); sand.g = sand.g.mul(.24); sand.col = mix(vec3(dot(sand.col, vec3(.33))).mul(vec3(9.6, 7.7, 5.0)), sand.col.mul(vec3(3.0, 2.35, 1.65)), smoothstep(2.6, 5.4, y.add(k.sub(.5).mul(2.4)))).min(mix(vec3(.46, .38, .26), vec3(.17, .135, .095), smoothstep(2.6, 5.4, y))); rock.col = rock.col.mul(vec3(3.0, 2.75, 2.35)).min(vec3(.42, .37, .29)); floor.g = floor.g.mul(.42); floor.col = min(floor.col, vec3(.074, .058, .040)).mul(mix(.75, 1.2, texture3Dlod(P.mul(.09)).b));
   floor.col = mix(floor.col, moss.col.mul(1.15), smoothstep(4.2, 6, y).mul(.5));
   let g = hblend(floor, moss, smoothstep(.40, .66, k2.add(k.sub(.5).mul(.4))));
   const ash = smoothstep(205, 300, y.add(k2.sub(.5).mul(130)).add(n.y.mul(20)));
