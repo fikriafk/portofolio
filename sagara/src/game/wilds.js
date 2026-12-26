@@ -1,6 +1,6 @@
 // Wild clans. Every dragon in the world is a soul with a home, a temper and health; the nearest few borrow a body to be seen in.
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { glb } from '../assets.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { Dragon } from '../heroes/dragon.js';
 import { damp, clamp, smooth } from '../heroes/legs.js';
@@ -11,7 +11,7 @@ import { CLAN, NAMES, ALPHA } from './clans.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), a = V(), b = V(), c = V(), e_ = V(), hit = V(), UP = V(0, 1, 0), rnd = Math.random, BODIES = 9;
 const AIR = { patrol: 1, alert: 1, hunt: 1, ally: 1, fall: 1 };
 export class Wilds {
-  static async load(scene, W, snd, url) { const g = (await new GLTFLoader().loadAsync(url)).scene; return new Wilds(scene, W, snd, g); }
+  static async load(scene, W, snd, url) { const g = (await glb(url)).scene; return new Wilds(scene, W, snd, g); }
   constructor(scene, W, snd, g) {
     Object.assign(this, { W, snd, souls: [], tamed: {}, peace: 20, raidT: 26, raids: 0, n: 0, limit: 1, quiet: false, only: null, wild: false, eye: V() }); const top = (x, z, n) => { const y = this.gy ?? 1e9, t = W.sky.topAt(x, z, y), h = land(x, z); n && n.set(0, 1, 0); return Math.max(t, h, -1.4); };
     this.bodies = Array.from({ length: BODIES + 1 }, (_, i) => { const d = new Dragon(scene, clone(g), top, { tint: CLAN[i === BODIES ? 'old' : 'ember'].tint, S: i === BODIES ? 6.2 : 1 }); d.fly = d.open = 1; d.legW = 0; d.phase = i * 1.7; d.g.visible = false; d.soul = null; return d; });

@@ -31,6 +31,8 @@ Coarse pointers get touch controls (`src/touch.js`) and the `phone` preset; `?to
 
 The preset draws about half the triangles of `fast`, bakes the sky in slices, compiles shaders behind the loading screen, and drops to an even 30 FPS when 60 is out of reach. Phones use WebGL by default; if the first frame comes out empty the page switches to the other renderer once. `?gl=0|1` forces one.
 
+Browsers inside other apps, and every iPhone browser but Safari, may refuse a page made of many files. `npm run build && node tools/pack_phone.mjs` folds the phone edition into one HTML file, `dist-phone/index.html` (about 14 MiB): geometry in 8 and 16 bits, slightly smaller ground textures from `tools/phone`, everything put back by `src/assets.js`.
+
 ## Rules of the sky
 
 - **Wind**: sprinting and climbing spend it, gliding and diving give it back. Too slow with the nose up and the dragon stalls.

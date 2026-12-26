@@ -1,6 +1,6 @@
 // The Drift (islands afloat on crystal), the Lantern Grotto (a hollow mountain) and everything that glitters in them.
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { glb, json } from '../assets.js';
 import { Fn, attribute, uv, vec2, vec3, vec4, float, normalize, cameraPosition, positionLocal, positionWorld as P, normalWorld, smoothstep, mix, max, abs, dot, pow, sin, cos, fract, reflect, length, exp } from 'three/tsl';
 import { U, sky, texture3Dlod, landShadow } from '../env.js';
 import { rockMaterial } from './rocks.js';
@@ -31,7 +31,7 @@ export function crystalMaterial() {      // lit from within: deep body, bright r
 export const crystals = (list) => { const g = crystalGeo(), m = new THREE.InstancedMesh(g, crystalMaterial(), list.length), a = new Float32Array(list.length * 4), M = new THREE.Matrix4(); list.forEach((c, i) => { m.setMatrixAt(i, M.compose(c.p, c.q, c.s)); a.set([...HUES[c.h], i * 1.7], i * 4); }); g.setAttribute('i_col', new THREE.InstancedBufferAttribute(a, 4)); m.computeBoundingSphere(); return m; };
 
 export async function makeSkyland(scene, q, R) {
-  const [gl, J] = await Promise.all([new GLTFLoader().loadAsync('./baked/sky.glb'), fetch('./baked/sky.json').then((r) => r.json())]), geo = {}, mat = rockMaterial(q, true); gl.scene.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
+  const [gl, J] = await Promise.all([glb('./baked/sky.glb'), json('./baked/sky.json')]), geo = {}, mat = rockMaterial(q, true); gl.scene.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
   const K = { isles: [], q, inner: [] }, UP = V(0, 1, 0), v = V(), crys = [[], []], halo = [], falls = []; let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const place = (n, x, y, z, a, s, far) => {
     const l = new THREE.LOD(); [[0, 0], [1, far]].forEach(([k, d]) => { const m = new THREE.Mesh(geo[`${n}_${k}`], mat); m.castShadow = !q.lite; m.receiveShadow = true; l.addLevel(m, d, .06); }); l.position.set(x, y, z); l.rotation.y = a; l.scale.setScalar(s); l.updateMatrixWorld(); scene.add(l); let e; if (n === 'grotto') e = R.collide(geo[n + '_0'], l.matrixWorld, x, z, 128 * s, true); else R.list.push(e = { x, z, r: { isleA: 104, isleB: 62, isleC: 30 }[n] * s, shell: K['s_' + n] ??= new Shell(geo[n + '_0']), y, a, s });

@@ -1,6 +1,6 @@
 // Beyond the haven: four realms, each held by a clan, and the sea roads between them.
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { glb, json } from '../assets.js';
 import { Fn, attribute, uv, vec3, vec4, float, normalize, cameraPosition, positionLocal, smoothstep, mix, max, length, pow, fract, sin } from 'three/tsl';
 import { U, T, sky, texture3Dlod } from '../env.js';
 import { rockMaterial } from './rocks.js';
@@ -24,7 +24,7 @@ const L = [['ash', 'fang', 2150, -1350, .4, 1.12], ['storm', 'crown', -2350, -14
 const FARD = { fang: [640, 1700], crown: [520, 1500], levi: [460, 1300], spireA: [150, 480], spireB: [170, 520], spireC: [110, 360], gate: [200, 620] }, WIDE = { fang: [372, 3, 1.5], crown: [262, 2.4, 1.5, 84], levi: [470, 3.2, 40], spireA: [100, 2, 60], spireB: [150, 2.2, 70], spireC: [72, 1.6, 30], gate: [212, 2.4, 60] };
 
 export async function makeRealms(scene, q, R, K) {
-  const [gl, J] = await Promise.all([new GLTFLoader().loadAsync('./baked/giants.glb'), fetch('./baked/giants.json').then((r) => r.json())]), geo = {}, mats = {}, M = { list: [], lava: [] }, v = V(), crys = [], halo = []; gl.scene.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
+  const [gl, J] = await Promise.all([glb('./baked/giants.glb'), json('./baked/giants.json')]), geo = {}, mats = {}, M = { list: [], lava: [] }, v = V(), crys = [], halo = []; gl.scene.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
   const shells = {}, tops = {}, S = 1024, D = new Uint8Array(S * S).fill(255); let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, up = V(0, 1, 0);
   for (const [kind, n, x, z, a, s] of L) {
     const mat = mats[kind] ??= rockMaterial(q, 2, kind), l = new THREE.LOD(), y = n[0] === 's' ? -1.5 : 0; for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(geo[`${n}_${k}`], mat); l.addLevel(m, k ? FARD[n][k - 1] * s * (q.mini ? 1 : 1.6) : 0, .05); } l.position.set(x, y, z); l.rotation.y = a; l.scale.setScalar(s); l.updateMatrixWorld(); scene.add(l);

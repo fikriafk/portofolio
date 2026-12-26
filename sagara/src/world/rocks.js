@@ -1,6 +1,6 @@
 // Sculpted karst: placement, material, footprints in the world height map, and an analytic push-out for collisions.
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { glb, json } from '../assets.js';
 import { attribute, positionWorld as P, normalWorld, vec3, float, mix, smoothstep, max, texture, cameraPosition, clamp, sin, normalize, dot, normalWorldGeometry, varying } from 'three/tsl';
 import { T, N, U, texture3Dlod as noise } from '../env.js';
 import { L, cliff, top, hblend, bend, toView } from '../mat.js';
@@ -27,7 +27,7 @@ export function rockMaterial(q, lit, kind = 'lime') {      // lit: carries baked
   else if (lit) { const g = attribute('_glow', 'vec3'), sp = noise(P.mul(1.3).add(normalize(cameraPosition.sub(P)).mul(.35))).r, gl = smoothstep(.80, .86, sp).mul(smoothstep(.02, .25, max(g.x, max(g.y, g.z)))).mul(smoothstep(170, 30, P.distance(cameraPosition))); m.emissiveNode = g.mul(s.h.mul(.5).add(.42)).mul(mix(vec3(.42), s.col.mul(1.6), .35)).mul(.95).add(g.add(.10).mul(gl).mul(2.2)).mul(U.glow); } return m;
 }
 export async function makeRocks(scene, q) {
-  const g = (await new GLTFLoader().loadAsync(`./baked/rocks${q.mini ? '_s' : ''}.glb`)).scene, tops = await (await fetch('./baked/rocktops.json')).json(), geo = {}, mat = rockMaterial(q); g.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
+  const g = (await glb(`./baked/rocks${q.mini ? '_s' : ''}.glb`)).scene, tops = await json('./baked/rocktops.json'), geo = {}, mat = rockMaterial(q); g.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
   const R = { list: [], tops: [], mat, geo }, v = new THREE.Vector3(), low = new Uint8Array(N * N);
   R.collide = (g, M, x, z, r, solid) => {      // solid: also part of the world height map (shadows, surf)
     const p = g.attributes.position, ix = g.index, hash = new Map(), put = (x, y, z) => { const c = key(Math.floor(x / 3), Math.floor(y / 3), Math.floor(z / 3)); let h = hash.get(c); if (!h) hash.set(c, h = []); h.push(x, y, z); }, W3 = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); if (solid) { const i1 = Math.floor((v.x + 1024) / 2), j1 = Math.floor((v.z + 1024) / 2); if (i1 > 0 && j1 > 0 && i1 < N - 1 && j1 < N - 1) for (const [a1, b1] of [[0, 0], [1, 0], [0, 1]]) { const o = (j1 + b1) * N + i1 + a1; if (v.y > T.top[o]) T.top[o] = v.y; if (v.y > -1.5 && v.y < 2.5) low[o] = 1; } } W3[i * 3] = v.x; W3[i * 3 + 1] = v.y; W3[i * 3 + 2] = v.z; put(v.x, v.y, v.z); }

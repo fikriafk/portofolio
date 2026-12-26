@@ -1,6 +1,6 @@
 // SAGARA: rig, skin shading and procedural performance (idle, gait, take-off, flapping, glide, dive, flare).
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { glb } from '../assets.js';
 import { attribute, positionWorld as P, normalWorld, normalView, vec2, vec3, vec4, float, mix, smoothstep, max, min, abs, sin, cos, dot, normalize, pow, cameraPosition, texture, fract, atan, length, varying, clamp, faceDirection, Fn, uniform } from 'three/tsl';
 import { U, T, texture3Dlod, keyShadow, sky } from '../env.js';
 import { L, lay, nrh, bumpRest } from '../mat.js';
@@ -31,7 +31,7 @@ const eyeMaterial = once(() => { const m = new THREE.MeshPhysicalNodeMaterial(),
 const X = new THREE.Vector3(1, 0, 0), E = new THREE.Euler(), Qt = new THREE.Quaternion();
 export const LF = [[.40, 1.72, 1.25], [.66, 1.16, .72], [.64, .50, 1.06], [.66, .13, 1.12]], LH = [[.38, 1.66, -1.25], [.70, 1.10, -.62], [.66, .52, -1.42], [.68, .13, -1.22]];
 export class Dragon {
-  static async load(scene, url, ground) { const g = (await new GLTFLoader().loadAsync(url)).scene; return new Dragon(scene, g, ground); }
+  static async load(scene, url, ground) { const g = (await glb(url)).scene; return new Dragon(scene, g, ground); }
   constructor(scene, g, ground, wild) {
     this.S = wild?.S || 1;
     this.g = new THREE.Group(); this.g.add(g); scene.add(this.g); this.bones = {}; g.traverse((o) => { if (o.isBone) { this.bones[o.name] = o; o.userData.p = o.position.clone(); } if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } });

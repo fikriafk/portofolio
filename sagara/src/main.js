@@ -12,16 +12,17 @@ import { Hud } from './game/hud.js';
 import { capture } from './capture.js';
 import { makeMini, finishAll, warm } from './mini.js';
 import { scr, layout, words } from './screen.js';
+import { packed, unpacked } from './assets.js';
 import { Touch } from './touch.js';
 
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), headless = Q.has('test');
-const kept = (() => { try { return localStorage.getItem('sagara.q2'); } catch { return null; } })(), qn = Q.get('q') || (scr.phone ? (kept === 'fast' ? kept : 'phone') : kept === 'phone' ? null : kept) || 'fast', q = { ...(QUALITY[qn] || QUALITY.fast) };
+const kept = (() => { try { return localStorage.getItem('sagara.q2'); } catch { return null; } })(), qn = Q.get('q') || (scr.phone ? (kept === 'fast' ? kept : 'phone') : kept === 'phone' ? null : kept) || 'fast', q = { ...(QUALITY[packed && !QUALITY[qn]?.mini ? 'phone' : qn] || QUALITY.fast) };
 const canvas = $('#c'), renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', trackTimestamp: false, forceWebGL: scr.gl }); layout(false);
 await renderer.init(); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; if (q.mini) { renderer.shadowMap.enabled = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; }
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, .15, 30000);
 let n = 0; const W = await buildWorld(renderer, scene, q, () => { $('#load u').style.width = (++n / 6 * 60) + '%'; });
 const snd = new Sound(), G = await Play.load(scene, W, snd, { sagara: Q.get('sagara') || (q.mini ? './baked/sagara_s.glb' : null), raka: Q.get('raka') || (q.mini ? './baked/raka_s.glb' : null) });
-if (q.mini) finishAll(scene); const post = q.mini ? makeMini(renderer, scene, camera, G) : makePost(renderer, scene, camera, q);
+unpacked(); if (q.mini) finishAll(scene); const post = q.mini ? makeMini(renderer, scene, camera, G) : makePost(renderer, scene, camera, q);
 let playing = false, pad = null, dyn = 1; let half = false, LOW = q.low || (q.mini ? .6 : .5); const size = (w = scr.w, h = scr.h, pr = Math.min(devicePixelRatio, Math.sqrt(q.mp * 1e6 / (w * h))) * dyn) => { if (q.mini) { post.setSize(Math.round(w * pr), Math.round(h * pr)); pr = Math.max(pr, Math.min(devicePixelRatio, Math.sqrt((q.out || 2.1) * 1e6 / (w * h)))); } if (renderer.getPixelRatio() !== pr) renderer.setPixelRatio(pr); { const z = renderer.getSize(new THREE.Vector2()); if (z.x !== w || z.y !== h) renderer.setSize(w, h, false); } camera.aspect = w / h; camera.updateProjectionMatrix(); W.csm.camera && W.csm.updateFrustums(); }; size(); const fit = () => { layout(playing); size(); dirty = 2; }; addEventListener('resize', fit);
 let frame = 0, lf = 0, dirty = 2; const draw = () => { U.frame.value = frame++ % 64; post.E.exposure.value = W.tod.exp; post.render(); };
 const view = () => { camera.position.copy(G.cam); camera.up.set(0, 1, 0); camera.lookAt(G.look); camera.rotateZ(-(G.roll || 0)); if (Math.abs(camera.fov - G.fov) > .02) { camera.fov = G.fov; camera.updateProjectionMatrix(); if (Math.abs(lf - G.fov) > 1.5 && W.csm.camera) { lf = G.fov; W.csm.updateFrustums(); } } post.E.focus.value = G.cam.distanceTo(G.r.pos); post.E.bokeh.value = G.st === 'walk' ? .22 : .08; };
@@ -52,7 +53,7 @@ const TB = Object.fromEntries(['day', 'dawn', 'golden', 'night', 'storm'].map((k
 // some phone drivers accept every shader and still draw nothing: look at one small frame, and take the other road if it is empty
 const blank = async () => { try { const w = 64, h = 32, r = new THREE.RenderTarget(w, h, { type: THREE.UnsignedByteType }); post.setSize(w, h); renderer.setRenderTarget(r); draw(); renderer.setRenderTarget(null); const px = await Promise.race([renderer.readRenderTargetPixelsAsync(r, 0, 0, w, h), new Promise((f) => setTimeout(f, 8000))]); size(); r.dispose(); if (!px) return false; let lo = 999, hi = 0; for (let i = 0; i + 2 < px.length; i += 4) { const l = px[i] + px[i + 1] + px[i + 2]; lo = Math.min(lo, l); hi = Math.max(hi, l); } S.span = [lo, hi]; return S.blank || hi - lo < 24; } catch (e) { console.warn(e.message); renderer.setRenderTarget(null); size(); return false; } };
 const again = (k, v) => { try { localStorage.setItem('sagara.' + k, v); if (!Q.has(k === 'q2' ? 'q' : k)) return location.reload(); } catch { } const u = new URL(location); u.searchParams.set(k === 'q2' ? 'q' : k, v); location.href = u; };
-for (const k of scr.phone ? ['phone', 'fast'] : ['fast', 'low', 'high', 'ultra']) btn($('#qual'), QUALITY[k].name, k === qn, () => again('q2', k));
+for (const k of scr.phone || packed ? ['phone', 'fast'] : ['fast', 'low', 'high', 'ultra']) btn($('#qual'), QUALITY[k].name, k === qn, () => again('q2', k));
 { const p = document.createElement('p'); p.className = 'note'; p.textContent = scr.phone ? 'Hold your phone sideways. The picture turns even if rotation is locked.' : 'Fast is made for laptops. High and Ultra need a gaming graphics card.'; $('#qual').after(p); if (scr.phone) { $('#go').after(p); const b = document.createElement('button'); b.className = 'alt'; b.textContent = 'Picture looks wrong? Draw it another way'; b.addEventListener('click', () => again('gl', scr.gl ? '0' : '1')); menu.append(b); } }
 renderer.onDeviceLost = (i) => { if (i?.reason === 'destroyed') return; renderer.setAnimationLoop(null); if (playing) pause(); const p = document.createElement('p'); p.className = 'warn'; p.textContent = 'The graphics chip was taken away from this page. Tap Enter to load it again; your progress is saved.'; $('#go').after(p); $('#go').onclick = () => location.reload(); };
 const hints = () => {
@@ -62,7 +63,7 @@ const hints = () => {
 };
 const HUD = new Hud(G); S.hud = HUD; S.hints = () => hints();
 const tc = $('#title'); let tk = null; let ht = ''; const hud = () => { const cd = playing ? G.card : null; if (cd !== tk) { tk = cd; if (cd) { tc.children[0].textContent = cd.a; tc.children[1].textContent = words(cd.b); } tc.classList.toggle('on', !!cd); } const t = playing ? hints() : ''; if (t !== ht) { ht = t; if (t) hint.textContent = words(t); hint.classList.toggle('on', !!t); } };
-sim(1 / 60); view(); marks(); if (q.phone) { $('#load span').textContent = 'Preparing the picture'; $('#load u').style.width = '100%'; await new Promise((r) => setTimeout(r, 60)); const t = performance.now(); await warm(renderer, scene, camera, post); size(); S.warmed = performance.now() - t; if (!scr.asked && await blank()) { again('gl', renderer.backend.isWebGLBackend ? '0' : '1'); await new Promise(() => { }); } }
+sim(1 / 60); view(); marks(); if (q.phone) { $('#load span').textContent = 'Preparing the picture'; $('#load u').style.width = '100%'; await new Promise((r) => setTimeout(r, 60)); const t = performance.now(); await warm(renderer, scene, camera, post); size(); S.warmed = performance.now() - t; if (!scr.asked && await blank()) { again('gl', renderer.backend.isWebGLBackend ? '0' : '1'); await new Promise((r) => setTimeout(r, 6000)); } }
 $('#load').classList.add('off'); menu.hidden = headless; S.ready = true;
 // Nothing is drawn while the menu is up except a still after a change, so an idle page costs nothing.
 // name the graphics device in use: a software renderer explains any frame rate

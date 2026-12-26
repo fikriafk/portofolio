@@ -1,5 +1,6 @@
 // Shared uniforms, physically based atmosphere (sky LUT) and the world data textures everything else samples.
 import * as THREE from 'three/webgpu';
+import { pixels } from './assets.js';
 import { Fn, uniform, vec2, vec3, vec4, float, texture, uv, Loop, exp, max, min, mix, smoothstep, normalize, dot, sqrt, abs, sign, atan, fract, floor, sin, cos, pow, clamp, int } from 'three/tsl';
 
 export const WORLD = 2048, N = 1024;
@@ -44,11 +45,10 @@ export const sky = (d) => { const a = atan(d.z, d.x).add(PI).div(2 * PI), v = si
 
 // ---- data textures
 export const hash2 = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
-const px = async (url) => { const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return { d: g.getImageData(0, 0, b.width, b.height).data, w: b.width, h: b.height }; };
 export const T = {};
 const half = THREE.DataUtils.toHalfFloat;
 export async function loadData(base, onStep) {
-  const [H, M, C, R, W, F] = await Promise.all(['height.png', 'masks.png', 'mat_color.webp', 'mat_nrh.webp', 'cloud.png', 'foliage.webp'].map(async (f) => { const r = await px(base + f); onStep?.(f); return r; }));
+  const [H, M, C, R, W, F] = await Promise.all(['height.png', 'masks.png', 'mat_color.webp', 'mat_nrh.webp', 'cloud.png', 'foliage.webp'].map(async (f) => { const r = await pixels(base + f); onStep?.(f); return r; }));
   const h = new Float32Array(N * N), flow = new Uint8Array(N * N), shore = new Float32Array(N * N), ao = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) { h[i] = (H.d[i * 4] * 256 + H.d[i * 4 + 1]) / 65535 * 576 - 64; flow[i] = H.d[i * 4 + 2]; shore[i] = M.d[i * 4] - 128; ao[i] = M.d[i * 4 + 1]; }
   Object.assign(T, { h, flow, shore, ao, top: h.slice() });

@@ -1,6 +1,6 @@
 // RAKA: courier rig, cloth/skin shading, locomotion, mount and riding poses, simulated scarf.
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { glb } from '../assets.js';
 import { attribute, positionWorld as P, normalWorld, normalView, vec2, vec3, float, mix, smoothstep, max, abs, sin, dot, normalize, pow, cameraPosition, length, clamp, uv, fract, atan } from 'three/tsl';
 import { U, texture3Dlod, keyShadow, sky } from '../env.js';
 import { L, lay, nrh, bumpRest } from '../mat.js';
@@ -27,7 +27,7 @@ class Scarf {      // verlet ribbon with aerodynamic drag, pinned at the nape
 const scarfMat = (plain) => { const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), q = uv(), cw = nrh(L.cloth, q.mul(vec2(1.2, 6))), b = smoothstep(.86, .87, q.y).mul(smoothstep(.95, .94, q.y)).add(smoothstep(.80, .805, q.y).mul(smoothstep(.83, .825, q.y))), col = mix(mix(vec3(.36, .050, .018), vec3(.52, .088, .028), cw.z), vec3(.42, .34, .22), b.mul(plain ? 0 : .85)); m.colorNode = col; m.roughnessNode = float(.86); const N = normalWorld, V_ = normalize(cameraPosition.sub(P)); m.emissiveNode = col.mul(U.sunCol).mul(max(dot(N, U.sunDir).negate(), 0).mul(.05).add(pow(max(dot(V_.negate(), U.sunDir), 0), 4).mul(.05))).mul(keyShadow(P)); return m; };
 const J = { hip: [.092, .93, 0], kne: [.115, .505, .018], ank: [.12, .085, -.022] };
 export class Raka {
-  static async load(scene, url, ground) { return new Raka(scene, (await new GLTFLoader().loadAsync(url)).scene, ground); }
+  static async load(scene, url, ground) { return new Raka(scene, (await glb(url)).scene, ground); }
   constructor(scene, g, ground) {
     this.g = new THREE.Group(); this.g.add(g); scene.add(this.g); this.bones = {}; g.traverse((o) => { if (o.isBone) { this.bones[o.name] = o; o.userData.p = o.position.clone(); } if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } }); g.traverse((o) => { if (o.isMesh && o.geometry.attributes._rp) o.material = bodyMaterial(); });
     const L_ = [J.hip, J.kne, J.ank], R = L_.map(([x, y, z]) => [-x, y, z]); this.legs = [new Leg(this, ['thighL', 'shinL', 'footL'], L_, [.12, 0, 1]), new Leg(this, ['thighR', 'shinR', 'footR'], R, [-.12, 0, 1])]; this.ground = ground;
