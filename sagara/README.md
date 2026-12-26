@@ -9,6 +9,8 @@ An original third-person dragon-riding slice: a sea 7 km across with a home arch
 
 Runs on laptops (WebGPU, or WebGL when that is missing) and on phones. `?q=fast|low|high|ultra` forces a preset. `fast` is the default, made for integrated graphics: one forward pass with terrain light, seabed and sky baked once per time of day (`src/mini.js`) and decimated models (`*_s.glb`). The FPS line names the graphics device in use. Resolution floats between 50% and 100% of the preset's pixel budget to hold 60 FPS, and nothing is drawn while the menu is open.
 
+The live copy is the `play/` folder on `main`, served by GitHub Pages at https://fikriafk.github.io/portofolio/play/. To update it, run `npm run build` here and replace `play/` with the contents of `dist/`.
+
 ## Controls
 
 | Where | Keys |
