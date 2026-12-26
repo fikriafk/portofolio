@@ -53,7 +53,7 @@ export class Play {
   mouse(dx, dy) { this.camYaw -= dx * .0023; this.camPitch = clamp(this.camPitch - dy * .0019, -1.25, 1.05); this.idleM = 0; }
   // --- helpers
   pushRocks(p, y, r) { for (const o of this.wilds?.rest || []) { const x = p.x - o.pos.x, z = p.z - o.pos.z, s = Math.sin(o.yaw), c = Math.cos(o.yaw), f = clamp(x * s + z * c, -3.6, 3.2), X = x - s * f, Z = z - c * f, D = Math.hypot(X, Z), R = 1.0 + r; if (D < R && Math.abs(p.y - o.pos.y) < 6) { p.x += X / (D || 1) * (R - D); p.z += Z / (D || 1) * (R - D); } } t4.set(p.x, p.y + y, p.z); const o = t3; if (this.W.rocks.push(t4, r, o)) { p.x += o.x; p.z += o.z; return o; } return null; }
-  wish(o) { const k = this.k, f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), s = (k.KeyA ? 1 : 0) - (k.KeyD ? 1 : 0); o.set(Math.sin(this.camYaw) * f + Math.cos(this.camYaw) * s, 0, Math.cos(this.camYaw) * f - Math.sin(this.camYaw) * s); const l = o.length(); if (l) o.divideScalar(l); return l; }
+  wish(o) { const k = this.k; let f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), s = (k.KeyA ? 1 : 0) - (k.KeyD ? 1 : 0); if (this.stick) { f = this.stick.y; s = -this.stick.x; } o.set(Math.sin(this.camYaw) * f + Math.cos(this.camYaw) * s, 0, Math.cos(this.camYaw) * f - Math.sin(this.camYaw) * s); const l = o.length(); if (l) o.divideScalar(l); return l; }
   // four paws must stay on the isle
   firm(x, z, a) { if (!this.isl) return true; const h = height(this.d.pos.x, this.d.pos.z), c = Math.cos(a), s = Math.sin(a); for (const [u, f] of [[1.7, 3.6], [-1.7, 3.6], [0, 4.2], [1.7, 0], [-1.7, 0]]) if (height(x + u * c + f * s, z - u * s + f * c) < h - 5) return false; return true; }
   steerGround(want, sp, dt) {    // quadruped: turns through an arc, never strafes

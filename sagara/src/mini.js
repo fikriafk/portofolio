@@ -40,7 +40,7 @@ export function bakeTrees(trees) {
   treeTex = new THREE.DataTexture(d, S, S, THREE.RedFormat); treeTex.magFilter = treeTex.minFilter = THREE.LinearFilter; treeTex.unpackAlignment = 1; treeTex.needsUpdate = true;
 }
 const kd = vec3(.52, .088, .115).mul(U.storm.mul(1.3).add(1));
-export function makeBakes(renderer, terrain) {       // terrain(P) -> { col, n, ao, steep }
+export function makeBakes(renderer, terrain, q = {}) { if (q.pan) panRT.setSize(...q.pan); const slices = q.slices || 1;       // terrain(P) -> { col, n, ao, steep }
   const quad = (f) => { const m = new THREE.NodeMaterial(); m.fragmentNode = f; return new THREE.QuadMesh(m); };
   const wp = uv().sub(.5).mul(WORLD), S = U.sunDir, sky0 = sky(vec3(.1, .97, .1));
   const lit = quad(Fn(() => {
@@ -52,9 +52,9 @@ export function makeBakes(renderer, terrain) {       // terrain(P) -> { col, n, 
     const reefN = texture3Dlod(vec3(wp.x.mul(.0125), .5, wp.y.mul(.0125))).b.mul(.62).add(texture3Dlod(vec3(wp.x.mul(.061), .2, wp.y.mul(.061))).r.mul(.38)), bed = mix(vec3(.40, .355, .245), vec3(.075, .10, .058), smoothstep(.50, .74, reefN).mul(smoothstep(1.5, 5, dep))).mul(sh.mul(.35).add(.75)), scat = vec3(.0022, .030, .046).mul(U.storm.mul(-.35).add(1));
     return vec4(enc(bed.mul(Tw).add(scat.mul(Tw.oneMinus())).mul(day)), sh);
   })());
-  const pan = quad(Fn(() => { const a = uv().x.mul(2 * PI).sub(PI), sy = uv().y, y = sy.mul(sy).mul(1.03).sub(.03), c = sqrt(max(float(1).sub(y.mul(y)), 0)), d = vec3(cos(a).mul(c), y, sin(a).mul(c)), v = volumetrics(d, float(40000), { cloudSteps: 64, cloudLight: 3, mistSteps: 4 }); return vec4(look(min(sky(d).add(stars(d)).mul(v.a).add(v.rgb), vec3(float(60).div(EXP)))), 1); })());
+  const pan = quad(Fn(() => { const a = uv().x.mul(2 * PI).sub(PI), sy = uv().y, y = sy.mul(sy).mul(1.03).sub(.03), c = sqrt(max(float(1).sub(y.mul(y)), 0)), d = vec3(cos(a).mul(c), y, sin(a).mul(c)), v = volumetrics(d, float(40000), { cloudSteps: q.steps || 64, cloudLight: q.steps ? 2 : 3, mistSteps: 4 }); return vec4(look(min(sky(d).add(stars(d)).mul(v.a).add(v.rgb), vec3(float(60).div(EXP)))), 1); })());
   const cp = new THREE.Vector3();
-  return (tod) => { EXP.value = tod.exp; cp.copy(U.camPos.value); U.camPos.value.set(0, 40, 0); const o = renderer.getRenderTarget(); for (const [r, q] of [[litRT, lit], [seaRT, sea], [panRT, pan]]) { renderer.setRenderTarget(r); q.render(renderer); } renderer.setRenderTarget(o); U.camPos.value.copy(cp); };
+  return (tod) => { EXP.value = tod.exp; cp.copy(U.camPos.value); U.camPos.value.set(0, 40, 0); const o = renderer.getRenderTarget(); const ac = renderer.autoClear; for (const [r, q] of [[litRT, lit], [seaRT, sea], [panRT, pan]]) { renderer.setRenderTarget(r); if (slices > 1) { renderer.autoClear = false; r.scissorTest = true; const w = Math.ceil(r.width / slices); for (let i = 0; i < slices; i++) { r.scissor.set(i * w, 0, Math.min(w, r.width - i * w), r.height); q.render(renderer); } r.scissorTest = false; renderer.autoClear = ac; } else q.render(renderer); } renderer.setRenderTarget(o); U.camPos.value.copy(cp); };
 }
 export function makeDome(scene) {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false }), d = normalize(positionLocal), q = vec2(atan(d.z, d.x).add(PI).div(2 * PI), sqrt(clamp(d.y.add(.03).div(1.03), 0, 1)).oneMinus());
@@ -110,4 +110,9 @@ export function makeMini(renderer, scene, camera, G) {
     const d = G.d.pos, r = G.r.pos; c.copy(r); if (d.distanceTo(r) < 15) c.lerp(d, .6); c.y += 1; cam.position.copy(c).addScaledVector(U.sunDir.value, 70); cam.up.set(0, 1, 0); cam.lookAt(c); cam.updateMatrixWorld(); cam.matrixWorld.extractBasis(x, y, z); sil.c.value.copy(c); sil.x.value.copy(x); sil.y.value.copy(y);
     const o = renderer.getRenderTarget(); scene.overrideMaterial = white; renderer.setRenderTarget(silRT); renderer.render(scene, cam); scene.overrideMaterial = null; renderer.setRenderTarget(F.rt); renderer.render(scene, camera); F.run(o);
   } };
+}
+// Build every shader while the loading screen is up, so nothing stutters the first time a dragon, ring or waterfall comes into view.
+export async function warm(renderer, scene, camera, post) {
+  const keep = []; scene.traverse((o) => { keep.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); const t = renderer.getRenderTarget(); post.setSize(64, 32); renderer.setRenderTarget(post.F.rt);
+  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn(e.message); } renderer.setRenderTarget(t); for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
 }

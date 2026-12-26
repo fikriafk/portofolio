@@ -1,4 +1,5 @@
 // Tide-fire: homing bolts, bursts, shock rings and crystal shards. One additive instanced batch, rebuilt on the CPU each frame.
+import { scr } from '../screen.js';
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, uv, vec3, vec4, float, normalize, cameraPosition, positionLocal, length, pow, max, abs, smoothstep, mix, select } from 'three/tsl';
 import { U } from '../env.js';
@@ -21,8 +22,8 @@ export class Blasts {
   put(x, y, z, s, r, g_, b_, k = 0, ax = 0, ay = 0, az = 0) { if (this.n >= N) return; const e = this.eye, L = ax * ax + ay * ay + az * az; let X = e.x - x, Y = e.y - y, Z = e.z - z; if (L > 1) { const t = Math.max(-.5, Math.min(.5, (X * ax + Y * ay + Z * az) / L)); X -= ax * t; Y -= ay * t; Z -= az * t; } const f = s / ((k === 1 ? 1.1 : .24) * Math.sqrt(X * X + Y * Y + Z * Z) + .01); if (f > 1) { const q = 1 / (f * f); r *= q; g_ *= q; b_ *= q; } const i = this.n++; this.A.array.set([x, y, z, s], i * 4); this.B.array.set([ax, ay, az, k], i * 4); this.C.array.set([r, g_, b_], i * 3); }
   spark(p, v, life, s, col, k = 0, grav = 0, st = 0, drag = 1.2, grow = 0) { if (this.fx.length < 760) this.fx.push({ p: p.clone(), v: v.clone(), t: 0, d: life, s, col, k, grav, st, drag, grow }); }
   aim(from, dir, G) {      // the hunter or lantern nearest the line of sight
-    let best = null, bs = .20; const go = (t, p, r, w) => { const D = a.copy(p).sub(from).length(); if (D > r || D < 6) return; const e = Math.acos(Math.min(1, a.dot(dir) / D)) * w + D * .00012; if (e < bs) { bs = e; best = t; } };
-    for (const t of this.T) if (t.on) go(t, t.p, 420, 1.15); if (G) for (const s of G.wilds.souls) if (!s.own && s.hp > 0 && s.st !== 'down' && s.st !== 'fall') go(s, s.pos, s.old ? 620 : 380, s.st === 'hunt' ? .7 : .9); return best;
+    let best = null, bs = scr.touch ? .34 : .20; const go = (t, p, r, w) => { const D = a.copy(p).sub(from).length(); if (D > r || D < 6) return; const e = Math.acos(Math.min(1, a.dot(dir) / D)) * w + D * .00012; if (e < bs) { bs = e; best = t; } };
+    for (const t of this.T) if (t.on) go(t, t.p, 420, scr.touch ? 2 : 1.15); if (G) for (const s of G.wilds.souls) if (!s.own && s.hp > 0 && s.st !== 'down' && s.st !== 'fall') go(s, s.pos, s.old ? 620 : 380, s.st === 'hunt' ? .7 : .9); return best;
   }
   flush() { this.g.instanceCount = Math.max(this.n, 1); }      // called again after anything else has drawn into the frame
   shoot(o) { this.bolts.push({ t: 0, life: 3.2, size: 1, grav: 0, home: 0, ...o }); if (this.bolts.length > 60) this.bolts.shift(); }

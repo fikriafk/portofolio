@@ -7,7 +7,7 @@ An original third-person dragon-riding slice: a sea 7 km across with a home arch
     npm install
     npm run dev        # or: npm run build && npm run preview
 
-Use a desktop browser with WebGPU. `?q=fast|low|high|ultra` forces a preset. `fast` is the default, made for integrated graphics: one forward pass with terrain light, seabed and sky baked once per time of day (`src/mini.js`) and decimated models (`*_s.glb`). The FPS line names the graphics device in use. Resolution floats between 50% and 100% of the preset's pixel budget to hold 60 FPS, and nothing is drawn while the menu is open.
+Runs on laptops (WebGPU, or WebGL when that is missing) and on phones. `?q=fast|low|high|ultra` forces a preset. `fast` is the default, made for integrated graphics: one forward pass with terrain light, seabed and sky baked once per time of day (`src/mini.js`) and decimated models (`*_s.glb`). The FPS line names the graphics device in use. Resolution floats between 50% and 100% of the preset's pixel budget to hold 60 FPS, and nothing is drawn while the menu is open.
 
 ## Controls
 
@@ -19,6 +19,17 @@ Use a desktop browser with WebGPU. `?q=fast|low|high|ultra` forces a preset. `fa
 | Thrown off | E call the dragon, Space slow the fall, WASD steer or swim |
 | Fallen dragon | E ride it |
 | Any time | Tab map and story, N another job once the story is done, 1 bright day, 2 dawn, 3 golden hour, 4 moonlit night, 5 storm, M sound, Esc pause |
+
+### On a phone
+
+Coarse pointers get touch controls (`src/touch.js`) and the `phone` preset; `?touch` turns both on anywhere. Held upright, the whole app is turned a quarter (`src/screen.js`), so rotation lock does not matter.
+
+- Left thumb: a stick that walks, runs when pushed all the way, and steers in the air
+- Drag on the right: look around, or aim while holding Fire
+- Buttons change with what you are doing: Jump, Mount, Fly, Fire, Speed (tap twice to burst away), Roll, Land, Swap, Ride, Call, Slow
+- Tap the small map for the big one and the story
+
+The preset draws about half the triangles of `fast`, bakes the sky in slices, compiles shaders behind the loading screen, and drops to an even 30 FPS when 60 is out of reach. Phones use WebGL by default; if the first frame comes out empty the page switches to the other renderer once. `?gl=0|1` forces one.
 
 ## Rules of the sky
 
