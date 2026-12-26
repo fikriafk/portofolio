@@ -2,12 +2,11 @@
 // so tools/pack_phone.mjs folds everything the phone needs into the HTML with numbers stored in 8 or 16 bits; here they are put back.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const el = document.querySelector('#pack'); export const packed = !!el;
+const P = globalThis.PACK; export const packed = !!P;
 const b64 = (s) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
 let dir = null, bin = null;
-if (el) {
-  dir = JSON.parse(el.textContent); bin = new Uint8Array(dir.size); let o = 0;
-  for (const s of document.querySelectorAll('script[data-pack]')) { const a = b64(s.textContent.trim()); bin.set(a, o); o += a.length; s.remove(); } el.remove();
+if (P) {
+  dir = P.dir; bin = new Uint8Array(dir.size); let o = 0; for (let i = 0; i < P.b.length; i++) { const a = b64(P.b[i]); P.b[i] = null; bin.set(a, o); o += a.length; } delete globalThis.PACK;
 }
 const name = (u) => u.split('/').pop(), pad = (n) => (n + 3) & ~3;
 function glbOf(f) {

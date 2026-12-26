@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sagara Mobile</title>
+<meta name="claude:search" content="Sagara, phone edition: an original third-person dragon-riding game with touch controls. A stick for the left thumb and buttons for the right. Walk a tropical beach, mount the sea dragon, fly between floating islands, fight wild dragons, win them and ride them, and follow ten story chapters.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>body{margin:0;background:#0b1518;color:#eef3ee;font-family:Optima,Candara,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 0}#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px}#load b{font-size:32px;letter-spacing:.3em}#load i{width:220px;height:3px;background:#fff3}#load u{display:block;width:0;height:100%;background:#d99a5b}#load span{padding:0 24px;text-align:center}</style>
+</head><body><div id="app"><div id="load"><b>SAGARA</b><i><u></u></i><span>Loading the archipelago</span></div></div>
+<script>
+function fail(m) { const l = document.querySelector('#load'); if (l && !l.classList.contains('off')) l.querySelector('span').textContent = 'Sagara could not start on this phone. ' + (m || ''); }
+addEventListener('error', (e) => fail(e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason && e.reason.message));
+</script>
+<script id="parts">
+// the game comes in five scripts, loaded one after the other; a dropped one is asked for again
+const parts = ['parts/sagara-1.js', 'parts/sagara-2.js', 'parts/sagara-3.js', 'parts/sagara-4.js', 'parts/sagara-5.js'];
+const get = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
+(async () => {
+  for (let i = 0; i < parts.length; i++) {
+    for (let t = 1; ; t++) try { await get(parts[i]); break; } catch { if (t === 3) return fail('Part ' + (i + 1) + ' did not load. Check the connection and open the page again.'); }
+    document.querySelector('#load u').style.width = (i + 1) * 10 + '%';
+  }
+})();
+</script>
+</body></html>
