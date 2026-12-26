@@ -5,5 +5,5 @@ export default defineConfig({
   base: './', server: { hmr: false },
   resolve: { alias: [{ find: /^three$/, replacement: r('build/three.webgpu.js') }, { find: /^three\/webgpu$/, replacement: r('build/three.webgpu.js') }, { find: /^three\/tsl$/, replacement: r('build/three.tsl.js') }, { find: /^three\/addons\//, replacement: r('examples/jsm/') }] },
   optimizeDeps: { noDiscovery: true, include: [] },
-  build: { target: 'esnext', chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 },
+  build: { target: ['es2022', 'safari16.4'], chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 },
 });
