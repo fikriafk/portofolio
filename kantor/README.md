@@ -1,6 +1,6 @@
 # Ngantor
 
-A first person walk through an empty office, for laptop and phone browsers. Sit on anything, use everything.
+A first person walk through an empty office, for laptop and phone browsers. Sit on anything, use everything. Play it at https://fikriafk.github.io/portofolio/ngantor/ (the folder `ngantor/` on `main` is the output of `npm run build`).
 
 - `tools/` builds the place in Python. `textures.py` paints the surfaces, `geo.py` and `things.py` model the furniture, `office.py` puts it on the floor plan, `bake.py` computes the light with Blender Cycles, `sky.py` renders the invented city outside, and `export.py` packs it all into `public/`.
 - `src/` is the game: three.js on WebGL 2, with one material that reads the baked light, sharp sun through a shadow map, room reflections and a mirrored floor.
