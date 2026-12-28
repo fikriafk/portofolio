@@ -13,7 +13,7 @@ MAT = dict(
     quartz=('quartz', '#fbfaf6', 1, 0, 1, 0), desk=('flat', '#ece5d8', .62, 0, 1, 0), white=('flat', '#f2f1ed', .7, 0, 1, 0), whiteg=('flat', '#f4f3f0', .36, 0, 1, 0), offwhite=('flat', '#e9ece5', .75, 0, 1, 0), greencab=('flat', '#cfddc4', .7, 0, 1, 0), greycab=('flat', '#dde0de', .7, 0, 1, 0), grey=('flat', '#8d8f92', .9, 0, 1, 0), dgrey=('flat', '#4a4c50', 1, 0, 1, 0), bluetray=('flat', '#7d8fa3', .8, 0, 1, 0),
     black=('flat', '#1b1b1d', .85, 0, 1, 0), blackm=('flat', '#212124', 1.2, 0, 1, 0), blackg=('flat', '#0d0d0f', .26, 0, 1, 0), panel=('flat', '#26201d', .95, 0, 1, 0), fridge=('flat', '#17181b', .56, .25, 1, 0),
     chrome=('flat', '#d8dadc', .3, 1, 1, 0), steel=('flat', '#b9bcc0', .62, 1, 1, 0), alu=('flat', '#c9ccd0', .8, .85, 1, 0), laptop=('flat', '#b8bbc0', .72, .7, 1, 0),
-    red=('flat', '#b91d2c', .6, 0, 1, 0), redd=('flat', '#8e1420', .8, 0, 1, 0), pinkt=('flat', '#e0165f', .55, 0, 1, 0), yellow=('flat', '#e8b92c', .8, 0, 1, 0), green=('flat', '#3f8b57', .9, 0, 1, 0), blue=('flat', '#2d5fa8', .8, 0, 1, 0), teal=('flat', '#2a9d96', .8, 0, 1, 0), orange=('flat', '#dd7a2b', .8, 0, 1, 0), purple=('flat', '#7a4d9b', .8, 0, 1, 0), mint=('flat', '#9fd8c5', .8, 0, 1, 0), maroon=('flat', '#6e1b2b', 1.1, 0, 1, 0),
+    red=('flat', '#b91d2c', .6, 0, 1, 0), redd=('flat', '#8e1420', .8, 0, 1, 0), rose=('flat', '#cf9d8c', .72, .6, 1, 0), navy=('fabric', '#2b3450', 1, 0, 3, 0), pinkt=('flat', '#e0165f', .55, 0, 1, 0), yellow=('flat', '#e8b92c', .8, 0, 1, 0), green=('flat', '#3f8b57', .9, 0, 1, 0), blue=('flat', '#2d5fa8', .8, 0, 1, 0), teal=('flat', '#2a9d96', .8, 0, 1, 0), orange=('flat', '#dd7a2b', .8, 0, 1, 0), purple=('flat', '#7a4d9b', .8, 0, 1, 0), mint=('flat', '#9fd8c5', .8, 0, 1, 0), maroon=('flat', '#6e1b2b', 1.1, 0, 1, 0),
     leaf=('flat', '#4e8a3b', .85, 0, 1, 0), leaf2=('flat', '#6aa14b', .85, 0, 1, 0), stem=('flat', '#7f9a55', 1, 0, 1, 0), soil=('fabric', '#4a3728', 1, 0, 3, 0), pot=('plaster', '#b5afa6', .9, 0, 2, 0),
     paper=('flat', '#f3f1ea', 1.5, 0, 1, 0), kraft=('fabric', '#c79a63', 1, 0, 2, 0), card=('fabric', '#b58453', 1, 0, 1.5, 0), rubber=('flat', '#161617', 1.5, 0, 1, 0), foam=('fabric', '#f7f4ee', 1, 0, 3, 0), food=('leather', '#d39a4e', 1, 0, 9, 0), cookie=('leather', '#b9793e', 1.2, 0, 12, 0), choc=('flat', '#3a2116', 1, 0, 1, 0), rice=('carpet', '#fff8ea', .8, 0, 8, 0), juice=('flat', '#f08a24', .3, 0, 1, 0),
     curtain=('linen', '#f3f0e8', 1, 0, 1.4, 4), blind=('linen', '#f1ede2', 1, 0, 1.2, 4), lampo=('flat', '#fff4e2', 1, 0, 1, 1), lampc=('flat', '#fff1da', 1, 0, 1, 2), mush=('flat', '#fff0d2', 1, 0, 1, 3), led=('flat', '#35e07a', 1, 0, 1, 5), clock=('flat', '#59e6d0', 1, 0, 1, 5), fridgel=('flat', '#f3f8ff', 1, 0, 1, 6), microl=('flat', '#ffd48a', 1, 0, 1, 7),
@@ -77,11 +77,11 @@ def light_table():
     p = P((prism(rrect(1.2, .74, .16, 8), .024, .006, 'y').xf(Tr(0, 0, .716)), 'oak'))
     for s in (-1, 1): p += [rod((.36 * s, -.10, .712), (.50 * s, -.28, 0), .021, 'white', 10, [1.1, .7]), rod((.36 * s, .10, .712), (.50 * s, .28, 0), .021, 'white', 10, [1.1, .7]), (tube([(.40 * s, -.16, .45), (.40 * s, .16, .45)], .014, 8), 'white')]
     return p + [(tube([(-.4, 0, .66), (.4, 0, .66)], .016, 8), 'white')]
-def desk(L=3.2, W=1.5):
+def desk(L=3.2, W=1.5, trays=True):
     p = P(bx(0, 0, .705, L, W, .038, 'desk', .003, g='x'))
     for s in (-1, 1): p += [bx(s * (L / 2 - .34), 0, 0, .038, W - .34, .705, 'panel', .002)]
     p += [bx(0, 0, .33, L - .72, .022, .375, 'panel', .002), bx(0, 0, .60, L - .72, .30, .012, 'panel', .002)]
-    for x in np.linspace(-L / 2 + .75, L / 2 - .75, 2 if L < 2.9 else 3): p += [bx(x, .085, .743, .80, .022, .085, 'black', .003), bx(x, -.085, .743, .80, .022, .085, 'black', .003), bx(x, 0, .743, .80, .15, .012, 'blackm', .002)] + [bx(x + s * .39, 0, .743, .02, .19, .085, 'black', .003) for s in (-1, 1)]
+    for x in np.linspace(-L / 2 + .75, L / 2 - .75, 2 if L < 2.9 else 3) if trays else (): p += [bx(x, .085, .743, .80, .022, .085, 'black', .003), bx(x, -.085, .743, .80, .022, .085, 'black', .003), bx(x, 0, .743, .80, .15, .012, 'blackm', .002)] + [bx(x + s * .39, 0, .743, .02, .19, .085, 'black', .003) for s in (-1, 1)]
     return p
 def folding_table():
     p = P(bx(0, 0, .70, 1.2, .6, .03, 'whiteg', .008))
@@ -147,6 +147,13 @@ def penpot(seed=0):
     r = np.random.default_rng(seed); p = P((lathe([(0, 0), (.036, 0), (.038, .095), (.035, .095), (.034, .006), (0, .006)], 16), ['black', 'blue', 'white', 'steel'][seed % 4]))
     for i in range(6): a = r.uniform(0, 6.28); p.append(rod((.012 * cos(a), .012 * sin(a), .01), (.030 * cos(a), .030 * sin(a), r.uniform(.13, .165)), .0038, ['blue', 'red', 'yellow', 'black', 'green'][r.integers(5)], 6))
     return p
+def heart(r=.034, k='red'):       # a sticker on the back of a lid
+    t = np.linspace(0, 2 * pi, 40, endpoint=False); return P((prism(np.stack([16 * np.sin(t) ** 3, 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)], 1)[::-1] / 17 * r, .0008, .0002).xf(Rx(-90 * D)), k))
+def handbag(): return P((cushion(.27, .13, .13, .05, .015, 4, 5).xf(Tr(0, 0, .065)), 'jacket'), (tube([(-.10, .02, .12), (-.13, .13, .10), (0, .20, .012), (.13, .13, .10), (.10, .02, .12)], (.016, .006), 7, 15), 'jacket'), (tube([(-.09, -.02, .13), (-.05, -.05, .150), (.05, -.05, .150), (.09, -.02, .13)], .005, 6, 9), 'black'), bx(0, -.063, .075, .05, .006, .016, 'steel', .002))
+def duffel(k='navy'): return P((cushion(.40, .26, .17, .075, .02, 5, 6).xf(Tr(0, 0, .085)), k), (cushion(.27, .06, .11, .028, .008, 3, 4).xf(Tr(0, -.135, .062)), k), (tube([(-.15, .02, .165), (-.09, -.03, .195), (.09, -.03, .195), (.15, .02, .165)], (.024, .006), 7, 11), 'black'), (tube([(.19, .02, .07), (.27, .07, .008), (.33, -.02, .006), (.40, .0, .006)], (.028, .005), 7, 13), 'black'), bx(0, -.172, .066, .036, .004, .022, 'steel', .002))
+def phone(): return P((prism(rrect(.074, .152, .012, 4), .008, .002), 'black'), bx(0, 0, .0079, .066, .143, .0006, 'blackg', 0))
+def cable(pts, r=.0024, k='white', n=36): return (tube([(x, y, r + .0005) for x, y in pts], r, 5, n), k)
+def snack(k='pinkt'): return P((cushion(.12, .16, .034, .014, .006, 3, 4).xf(Tr(0, 0, .017)), k), (box(.122, .012, .004, .001).xf(Tr(0, .083, .016)), 'white'), (box(.122, .012, .004, .001).xf(Tr(0, -.083, .016)), 'white'))
 def papers(n, seed=0):
     r = np.random.default_rng(seed); p = []; z = 0
     for i in range(n): h = r.uniform(.002, .009); p.append((box(.212, .299, h, 0).xf(Tr(r.uniform(-.012, .012), r.uniform(-.012, .012), z + h / 2) @ Rz(r.uniform(-.09, .09))), 'paper')); z += h

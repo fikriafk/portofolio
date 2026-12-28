@@ -7,7 +7,7 @@ export const U = {
   uDay: { value: new T.Vector3(1, 1, 1) }, uLO: { value: new T.Vector3() }, uLC: { value: new T.Vector3() }, uLM: { value: new T.Vector3() }, uSun: { value: new T.Vector3() }, uSunD: { value: new T.Vector3(.36, .80, .55).normalize() }, uCloth: { value: new T.Vector3(1, 1, 1) }, uFridge: { value: 0 }, uMicro: { value: 0 },
   uZa: { value: [] }, uZb: { value: [] }, uZc: { value: [] }, uZl: { value: [] }, uMirK: { value: 0 }, uEnvK: { value: 1 }, uMax: { value: new T.Vector2(5, 5) }, uTime: { value: 0 }, uSunOn: { value: 1 },
 };
-const COMMON = /* glsl */`
+export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler3D; precision highp sampler2DShadow;
 #define NZ 7
 uniform vec3 uDay, uLO, uLC, uLM, uSun, uSunD, uCloth; uniform float uFridge, uMicro, uMirK, uEnvK, uTime, uSunOn; uniform vec2 uMax; uniform vec3 uZa[NZ], uZb[NZ], uZc[NZ]; uniform vec4 uZl[NZ];
@@ -45,6 +45,11 @@ vec2 octa(vec3 d) { d /= abs(d.x) + abs(d.y) + abs(d.z); vec2 p = d.xz; if (d.y 
 vec3 envAt(vec3 d, float rough, float zone) { vec2 o = octa(d) * (126. / 128.) + 1. / 128.; float l = clamp(rough, 0., 1.) * 5., a = floor(l), b = min(a + 1., 5.); vec2 s = vec2(1. / 6., 1. / 7.); return mix(texture(tEnv, (vec2(a, zone) + o) * s).rgb, texture(tEnv, (vec2(b, zone) + o) * s).rgb, l - a); }
 vec3 parallax(vec3 p, vec3 d, vec3 lo, vec3 hi, vec3 c) { vec3 q = max((hi - p) / d, (lo - p) / d); float t = min(min(q.x, q.y), q.z); return p + d * max(t, 0.) - c; }
 `;
+// what the probes know about the light at a spot, by the way a surface faces
+export const CUBE = /* glsl */`vec3 cube(sampler3D t, vec3 g, vec3 n) { vec3 k = n * n; float s = 1. / 24.; vec3 X = texture(t, vec3(g.xy, (g.z + (n.x > 0. ? 4. : 0.)) * s)).rgb, Y = texture(t, vec3(g.xy, (g.z + (n.z < 0. ? 12. : 8.)) * s)).rgb, Z = texture(t, vec3(g.xy, (g.z + (n.y > 0. ? 20. : 16.)) * s)).rgb; return X * X * k.x + Y * Y * k.z + Z * Z * k.y; }
+vec3 cell(vec3 p) { float h = p.y, z = h < .85 ? (h - .25) / .6 : h < 1.45 ? 1. + (h - .85) / .6 : 2. + (h - 1.45) / .7; return vec3(p.x / 19., -p.z / 38., clamp(clamp(z, 0., 3.) + .5, .5, 3.5)); }`;
+export const SUNLIT = /* glsl */`float sunlit() { vec3 s = vS.xyz; if (uSunOn < .5 || s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) return 0.; float a = 0.; const vec2 q = vec2(1. / 2048., 1. / 1024.); s.z -= .0016;
+  a += texture(tSun, s); a += texture(tSun, s + vec3(q.x, q.y * .4, 0)); a += texture(tSun, s + vec3(-q.x * .4, q.y, 0)); a += texture(tSun, s + vec3(-q.x, -q.y * .4, 0)); a += texture(tSun, s + vec3(q.x * .4, -q.y, 0)); return a * .2; }`;
 const FRAG = /* glsl */`
 in vec3 vW, vN; in vec2 vU; in vec4 vT; flat in vec4 vM; in vec4 vR, vS; layout(location = 0) out vec4 oC;
 uniform sampler2DArray tC, tN; uniform sampler2D tMir; uniform sampler2DShadow tSun;
@@ -56,11 +61,10 @@ in vec3 vD, vA;
 #endif
 #ifdef PROBE
 uniform sampler3D tPD, tPL;
-vec3 cube(sampler3D t, vec3 g, vec3 n) { vec3 k = n * n; float s = 1. / 24.; vec3 X = texture(t, vec3(g.xy, (g.z + (n.x > 0. ? 4. : 0.)) * s)).rgb, Y = texture(t, vec3(g.xy, (g.z + (n.z < 0. ? 12. : 8.)) * s)).rgb, Z = texture(t, vec3(g.xy, (g.z + (n.y > 0. ? 20. : 16.)) * s)).rgb; return X * X * k.x + Y * Y * k.z + Z * Z * k.y; }
+${CUBE}
 #endif
 ${ENV}
-float sunlit() { vec3 s = vS.xyz; if (uSunOn < .5 || s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) return 0.; float a = 0.; const vec2 q = vec2(1. / 2048., 1. / 1024.); s.z -= .0016;
-  a += texture(tSun, s); a += texture(tSun, s + vec3(q.x, q.y * .4, 0)); a += texture(tSun, s + vec3(-q.x * .4, q.y, 0)); a += texture(tSun, s + vec3(-q.x, -q.y * .4, 0)); a += texture(tSun, s + vec3(q.x * .4, -q.y, 0)); return a * .2; }
+${SUNLIT}
 void main() {
   float layer = vM.x, glow = vM.z; int z = int(vM.w + .5); vec3 V = normalize(cameraPosition - vW), G = normalize(vN), n = G; vec4 a = texture(tC, vec3(vU, layer)), t = texture(tN, vec3(vU, layer));
   vec3 alb = a.rgb * pow(vT.rgb, vec3(2.2)); float rough = clamp(t.z * vT.a * 1.6, .045, 1.), metal = vM.y / 255.;
@@ -78,7 +82,7 @@ void main() {
   D = vD; A = vA;
   #endif
   #ifdef PROBE
-  { float h = vW.y; float gz = h < .85 ? (h - .25) / .6 : h < 1.45 ? 1. + (h - .85) / .6 : 2. + (h - 1.45) / .7; vec3 g = vec3(vW.x / 19., -vW.z / 38., clamp(gz, 0., 3.) + .5); g.z = clamp(g.z, .5, 3.5); D = cube(tPD, g, n) * uMax.x; A = cube(tPL, g, n) * uMax.y; }
+  { vec3 g = cell(vW); D = cube(tPD, g, n) * uMax.x; A = cube(tPL, g, n) * uMax.y; }
   #endif
   if (z == 4) A.g *= 2.6;      // the booths' own lamp is a strong one
   vec3 E = D * uDay + uLO * A.r + uLC * A.g + uLM * A.b; E *= 1. + .55 * (dot(n, V) - dot(G, V)) + .35 * (n.y - G.y);

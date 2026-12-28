@@ -206,7 +206,24 @@ def scatter(x, y, L, a, seed, lap=2, mon=0):
                 k = r.integers(9); w = s * r.uniform(.22, .32); g = [flask(['white', 'black', 'mint', 'teal', 'pinkt'][r.integers(5)]), bottle('pet', ['blue', 'green'][r.integers(2)]), mug(['white', 'teal', 'yellow', 'maroon'][r.integers(4)]), penpot(r.integers(9)), tissue(['purple', 'mint', 'yellow', 'blue'][r.integers(4)]), sanitizer(), can(cans[r.integers(5)]), [], papers(2, seed + 5)][k]
                 if g: q += at(g, c + d, w if k != 8 else s * .4, 0, r.uniform(0, 6) if k not in (4, 8) else r.uniform(-.2, .2))
     put(move(q, A))
+def shared(x, y):
+    """the long table six friends share, end on to the windows: laptops back to back and everything else in between"""
+    q = []; S = lambda px, s, k, ang, da=0: at(laptop(k, ang), px, s * .40, 0, (pi if s > 0 else 0) + da)
+    q += S(-1.04, 1, 'dgrey', 14, .05) + S(.02, 1, 'black', 18, -.10) + S(1.03, 1, 'laptop', 22, .06)
+    q += S(-1.02, -1, 'laptop', 16, -.06) + S(.0, -1, 'laptop', 24, .08) + S(1.05, -1, 'rose', 20, -.05)
+    q += move(heart(), Tr(-1.02, -.40, 0) @ Rz(-.06) @ Tr(-.03, .108, .013) @ Rx(-16 * D) @ Tr(0, .0066, .118))
+    q += at(duffel(), -1.36, .03, 0, .35) + at(handbag(), -.36, .10, 0, -.25) + at(phone(), -.62, .43, 0, .2) + at(phone(), .33, -.50, 0, -.3)
+    q += at(flask('black'), -1.28, .52, 0, 1) + at(bottle('teal', 'white'), -.50, -.30, 0, 0) + at(flask('teal'), -.60, -.12, 0, 2) + at(flask('steel'), .30, .13, 0, .5) + at(bottle('pet', 'green'), .64, .20, 0, 0) + at(flask('pinkt'), .68, -.24, 0, 1.4)
+    q += at(tissue('yellow'), -.03, .035, 0, .12) + at(tumblerglass(), .36, -.13, 0) + at(tumblerglass(), .47, .03, 0) + at(mug('white'), 1.40, .16, 0, 2.2) + at(can('red'), 1.46, -.22, 0) + at(snack('pinkt'), -.80, -.02, 0, .7) + at(snack('yellow'), -.86, .12, .012, -.5)
+    q += move(P(bx(0, 0, 0, .33, .006, .24, 'kraft', .001), bx(.01, .012, 0, .31, .004, .25, 'orange', .001), bx(-.02, -.010, 0, .22, .012, .20, 'purple', .002)), Tr(1.02, .02, .0) @ Rz(.10) @ Rx(-9 * D)) + at(cardbox(.34, .10, .10), 1.02, .11, 0, .10) + at(papers(3, 4), 1.36, -.52, 0, .2) + at(book('mint', .018), -.36, .50, 0, .25) + at(mouse('black'), .30, .44, 0, 3.0) + at(mouse('white'), -.76, -.44, 0, .1) + at(penpot(3), .16, -.10, 0)
+    q += [cable([(-.88, .42), (-.72, .34), (-.60, .20), (-.70, .06), (-.52, -.03), (-.25, -.06), (.0, -.10)]), cable([(-.13, .38), (-.18, .24), (-.12, .13), (.08, .16), (.22, .02), (.50, -.10), (.75, -.04)], .0026, 'black'), cable([(-.86, -.32), (-.70, -.24), (-.44, -.16), (-.2, -.16), (-.05, -.05), (.14, .10)], .0024, 'black'), cable([(1.22, .38), (1.32, .30), (1.26, .06), (1.10, -.12), (.88, -.10), (.70, .02)])]
+    put(move(q, Tr(x, y, .743)))
 def desk_at(x, y, L=3.2, a=0, seed=1, seats=(1, 1, 1, 1, 1, 1), **k):
+    if seats == 'crew':
+        put(at(desk(L, trays=False), x, y), 'lm'); col(x, y, L, 1.5, .68, .743, 0, 1); [col(x + s * (L / 2 - .34), y, .05, 1.16, 0, .7) for s in (-1, 1)]; col(x, y, L - .72, .1, .3, .7); shared(x, y)
+        for s in (1, -1):
+            for u, m, j in zip((-1.04, .01, 1.05), ('office', 'officec', 'office'), (.10, -.08, .06)): chair(m, x + u, y + s * 1.03, (pi if s > 0 else 0) + j)
+        return
     put(at(desk(L), x, y, 0, a), 'lm'); w = (L, 1.5) if abs(sin(a)) < .5 else (1.5, L); col(x, y, *w, .68, .743, 0, 1)
     for s in (-1, 1): d = s * (L / 2 - .34); col(x + d * cos(a), y + d * sin(a), *((.05, 1.16) if abs(sin(a)) < .5 else (1.16, .05)), 0, .7)
     col(x, y, *((L - .72, .1) if abs(sin(a)) < .5 else (.1, L - .72)), .3, .7); scatter(x, y, L, a, seed, **k); r = np.random.default_rng(seed + 50); i = 0
@@ -215,12 +232,12 @@ def desk_at(x, y, L=3.2, a=0, seed=1, seats=(1, 1, 1, 1, 1, 1), **k):
             if seats[i]: c = ['office', 'office', 'officec'][r.integers(3)]; lx, ly = u + r.uniform(-.08, .08), s * (.98 + r.uniform(-.06, .22)); chair(c, x + lx * cos(a) - ly * sin(a), y + lx * sin(a) + ly * cos(a), a + (pi if s > 0 else 0) + r.uniform(-.45, .45))
             i += 1
 RX = 16.35
-for i, y in enumerate((5.6, 8.5, 11.4, 14.3, 17.2, 20.0)): desk_at(RX, y, 3.2, 0, 100 + i, (1, 1, 1, 1, 1, 1) if i % 2 == 0 else (1, 0, 1, 1, 1, 1) if i != 3 else (1, 1, 1, 1, 1, 0))
+for i, y in enumerate((5.6, 8.5, 11.4, 14.3, 17.2, 20.0)): desk_at(RX, y, 3.2, 0, 100 + i, 'crew' if i == 1 else (1, 1, 1, 1, 1, 1) if i % 2 == 0 else (1, 0, 1, 1, 1, 1) if i != 3 else (1, 1, 1, 1, 1, 0))
 for i, y in enumerate((7.9, 10.8, 13.5)): desk_at(10.55, y, 3.0, 0, 200 + i, (1, 1, 1, 1, 1, 1) if i != 1 else (1, 1, 1, 0, 1, 1))
 desk_at(11.4, 2.75, 3.0, 0, 303, (0, 1, 1, 1, 1, 0)); chair(ec, 9.45, 1.65, 2.2); desk_at(15.9, 2.65, 2.6, 0, 304, (1, 0, 1, 1, 0, 1))
 put(at(blade_plant(3, 18, .8), 12.45, 2.55, .743)); put(at(greybox(), 14.35, 11.0, 0, E)); col(14.4, 11.0, .44, .64, 0, .4, 0, 1); put(at(greybox(), 14.45, 5.1, 0, E + .05)); col(14.45, 5.1, .44, .64, 0, .4, 0, 1)
 for x, y, a, k in ((14.62, 14.75, .5, 'cloth'), (14.55, 17.7, 2.1, 'black'), (12.35, 11.4, 1.2, 'cloth'), (17.9, 8.9, .4, 'blue')): put(at(backpack(k), x, y, 0, a))
-mesh_('screen', P((sheet(lambda u, v: (u - .5, 0 * u, v - .5), 2, 2), 'blackg')))
+mesh_('phone', phone()); mesh_('screen', P((sheet(lambda u, v: (u - .5, 0 * u, v - .5), 2, 2), 'blackg')))
 def screen(x, y, z, a, w, h, tilt=0, t='mon', **k): W['use'].append(dict(t=t, x=round(x, 3), y=round(y, 3), z=round(z, 3), r=.3, a=round(a, 4), w=w, h=h, tilt=tilt, **k))
 for x, y, a, z0 in ((10.6, 2.45, 0, .743), (16.9, 11.72, pi, .743), (9.7, 10.42, 0, .743), (15.35, 19.62, 0, .743)):
     put(at(monitor_arm(.36), x, y + (.02 if a == 0 else -.02), z0, a)); s = -1 if a == 0 else 1; yy = y + (.02 if a == 0 else -.02) + s * (.185 + .0128); screen(x, yy, z0 + .36 + .002, a, .545, .308)
