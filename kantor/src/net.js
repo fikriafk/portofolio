@@ -6,6 +6,8 @@ import { MAIN, LOOK } from './people.js';
 import { NAME } from './use.js';
 import { clamp, damp, wrap } from './world.js';
 
+// the public servers over which two browsers find each other. Named here, or the library picks others whenever the room version changes
+const RELAYS = ['nostrelay.circum.space', 'nostr.hifish.org', 'relay.fundstr.me', 'relay.nostr.net', 'relay.primal.net'].map((h) => `wss://${h}`);
 const IDS = [...MAIN, 'a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4'], ARM = ['', 'type', 'phone', 'hold', 'clasp', 'push'], KIND = ['chair', 'sofa', 'desk', 'floor'], HURT = ['l', 'r', 'cl', 'cr', 'bump', 'mess', 'nose', 'tape'], SIZE = 25, INK = ['#1f4fb4', '#c22338', '#23242a', '#1e8a55', 'hapus'];
 const sin = Math.sin, cos = Math.cos, i8 = (v) => clamp(Math.round(v), -127, 127), u8 = (v) => clamp(Math.round(v), 0, 255), r3 = (v) => Math.round(v * 1000) / 1000, num = (v) => typeof v === 'number' && isFinite(v);
 export const code = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(10)); return [...b].map((v, i) => (i === 5 ? '-' : '') + a[v % a.length]).join(''); };
@@ -14,7 +16,7 @@ export class Net {
   constructor(A, room, { relays, changed } = {}) {
     this.A = A; this.L = A.life; this.id = room; this.changed = changed ?? (() => {}); this.peers = new Map(); this.links = new Set(); this.block = new Set(); this.me = null; this.t0 = Infinity; this.was = null; this.lead = true; this.clock = 0; this.tMe = this.tNpc = this.tObj = this.tHi = 0; this.sent = new Map(); this.state = 'cari'; this.sid = Math.random().toString(36).slice(2, 6); this.n = 0; this.known = new Map(); this.ink = []; this.lines = [];
     const W = A.W, O = A.office; this.kinds = [...new Set([...Object.keys(NAME), 'phone', 'umbrellaopen', ...W.obj.map((q) => q.m).sort()])]; this.things = [...W.chairs, W.by.trolley[0]]; this.regs = this.switches();
-    this.room = joinRoom({ appId: 'ngantor-bareng-2', identity: 'none', maxUsers: MAIN.length, relayConfig: relays ? { urls: relays, warnOnRelayFailure: false } : { redundancy: 6, warnOnRelayFailure: false } }, room); this.fast = this.room.makeAction('s'); this.slow = this.room.makeAction('e');
+    this.room = joinRoom({ appId: 'ngantor-bareng-2', identity: 'none', maxUsers: MAIN.length, relayConfig: { urls: relays ?? RELAYS, warnOnRelayFailure: false } }, room); this.fast = this.room.makeAction('s'); this.slow = this.room.makeAction('e');
     this.fast.onMessage((d, c) => this.got(d, c, 0)); this.slow.onMessage((d, c) => this.got(d, c, 1));
     this.room.onPeerJoin(({ peerId }) => { this.links.add(peerId); this.state = 'ok'; this.hello(); this.changed(); }, { replay: true }); this.room.onPeerLeave(({ peerId }) => { this.links.delete(peerId); this.drop(peerId); });
     this.room.onError((e) => { this.err = e.code; if (e.code === 'relay-failed') this.state = 'gagal'; if (e.code === 'room-full' && !this.links.size) this.state = 'penuh'; if (e.code === 'peer-connect-failed') this.state = this.links.size ? 'ok' : 'buntu'; this.changed(); }); this.room.getSelf().then((s) => { this.me = s.peerId; });
