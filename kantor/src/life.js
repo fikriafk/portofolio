@@ -62,7 +62,7 @@ export class Way {
 // ------------------------------------------------------------------ one of them
 const PI_ = Math.PI, HOME = {      // the chair and where the laptop on its desk is. Six share the long table, three by three from the aisle to the window; Deni and Dimas sit at the one next to it
   fikri: [15.31, 9.53, 15.31, PI_], shafa: [16.36, 9.53, 16.37, PI_], vanessa: [17.40, 9.53, 17.38, PI_], tiara: [15.31, 7.47, 15.33, 0], aca: [16.36, 7.47, 16.35, 0], anjani: [17.40, 7.47, 17.40, 0],
-  deni: [15.26, 10.47, 15.30, 0], dimas: [16.36, 10.47, 16.36, 0],
+  deni: [15.26, 10.47, 15.30, 0], dimas: [16.36, 10.47, 16.32, 0],
   a1: [10.54, 12.42, 10.60, 0], a2: [16.40, 6.66, 16.42, PI_], a3: [17.36, 12.47, 17.38, PI_], a4: [16.38, 4.47, 16.42, 0], b1: [16.37, 12.59, 16.38, PI_], b2: [10.55, 8.83, 10.58, PI_], b3: [15.32, 12.54, 15.30, PI_], b4: [11.54, 9.02, 11.52, PI_],
 };
 const SAY = {
