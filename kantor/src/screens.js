@@ -45,8 +45,10 @@ export class Laptop {
   }
 }
 export class Board {
-  constructor() { Object.assign(this, make(1432, 800)); this.col = '#1f4fb4'; this.used = false; this.wipe(); const { x } = this; x.globalAlpha = .75; text(x, 'Ide minggu ini', 90, 120, 54, '#1f4fb4', 600); text(x, '1. balap kursi', 120, 210, 40, '#2a2a30'); text(x, '2. popcorn gratis', 120, 270, 40, '#2a2a30'); text(x, '3. ...', 120, 330, 40, '#c22338'); x.globalAlpha = 1; this.t.needsUpdate = true; }
-  wipe() { this.x.fillStyle = '#f7f7f5'; this.x.fillRect(0, 0, this.w, this.h); this.t.needsUpdate = true; }
-  line(a, b) { const { x, w, h } = this, er = this.col === 'hapus'; x.strokeStyle = er ? '#f7f7f5' : this.col; x.lineWidth = er ? 74 : 8; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(a.x * w, (1 - a.y) * h); x.lineTo(b.x * w + .01, (1 - b.y) * h); x.stroke(); this.t.needsUpdate = true; if (!er) this.used = true; }
+  constructor() { Object.assign(this, make(1432, 800)); this.col = '#1f4fb4'; this.used = false; this.fresh(); }
+  fresh() { this.clear(); const { x } = this; x.globalAlpha = .75; text(x, 'Ide minggu ini', 90, 120, 54, '#1f4fb4', 600); text(x, '1. balap kursi', 120, 210, 40, '#2a2a30'); text(x, '2. popcorn gratis', 120, 270, 40, '#2a2a30'); text(x, '3. ...', 120, 330, 40, '#c22338'); x.globalAlpha = 1; this.t.needsUpdate = true; }
+  wipe() { this.clear(); this.netWipe?.(); }
+  clear() { this.x.fillStyle = '#f7f7f5'; this.x.fillRect(0, 0, this.w, this.h); this.t.needsUpdate = true; }
+  line(a, b) { const { x, w, h } = this, er = this.col === 'hapus'; x.strokeStyle = er ? '#f7f7f5' : this.col; x.lineWidth = er ? 74 : 8; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(a.x * w, (1 - a.y) * h); x.lineTo(b.x * w + .01, (1 - b.y) * h); x.stroke(); this.t.needsUpdate = true; if (!er) this.used = true; this.net?.(this.col, a, b); }
   sheet(report) { const p = make(420, 594), { x } = p; x.fillStyle = '#fdfcf8'; x.fillRect(0, 0, 420, 594); if (report) { text(x, 'Laporan mingguan', 40, 70, 28, '#222', 700); x.font = `400 15px ${F}`; let l = '', y = 110; for (const q of REPORT.split(' ')) { if (x.measureText(l + q).width > 330) { x.fillText(l, 40, y); y += 24; l = ''; } l += q + ' '; } x.fillText(l, 40, y); } else { x.drawImage(this.c, 24, 120, 372, 208); x.strokeStyle = '#ccc'; x.strokeRect(24, 120, 372, 208); text(x, 'Papan tulis', 24, 96, 24, '#333', 700); } p.t.needsUpdate = true; return p.t; }
 }

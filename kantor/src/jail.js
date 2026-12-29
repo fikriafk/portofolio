@@ -21,13 +21,14 @@ export class Jail {
     const s = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .016 : .036, a = i * Math.PI / 5 + Math.PI / 2; s[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } this.stars = new T.InstancedMesh(new T.ExtrudeGeometry(s, { depth: .008, bevelEnabled: false }), new T.MeshBasicMaterial({ color: new T.Color(.62, .40, .03) }), 60); this.stars.frustumCulled = false; this.stars.count = 0; this.stars.layers.enable(1); A.scene.add(this.stars);
   }
   // who decides what happens to this one: here, or on somebody else's screen
-  mine(p) { return p === this.L.me || (!p.peer && (this.A.net?.lead ?? true)); }
+  mine(p) { return p === this.L.me || !p.peer; }
+  known(k) { return !!ACT[k]; }
   sore(p) { const h = p.hurt; return h.l + h.r + h.cl + h.cr + h.bump + h.mess * .5 + h.nose * .3; }
   kinds(p) { return ['tonjok', veil(p) ? 'jitak' : 'jambak', 'botol']; }
 
   // ---- doing it
   strike(by, to, kind, m) {
-    if (by.act || by.dizzy > 0) return false; if (kind === 'jambak' && veil(to)) kind = 'jitak'; by.act = { k: kind, t: 0, to, m }; by.waveT = 0; if (by === this.L.me) { const A = this.A; if (A.cart) A.cart = null; const P = A.P, d = Math.hypot(to.x - P.x, to.y - P.y); by.act.lunge = kind !== 'botol' && !A.seat ? Math.max(0, d - (to.seat ? .86 : .70)) : 0; } this.A.S.play('whoosh', by === this.L.me ? .8 : .8 * this.near(by)); return true;
+    if (by.act || by.dizzy > 0) return false; if (kind === 'jambak' && veil(to)) kind = 'jitak'; if (by !== this.L.me && by.item) { const q = by.item; by.item = null; by.arm = ''; by.gazeAt = null; this.L.trash(q); } by.act = { k: kind, t: 0, to, m }; by.waveT = 0; if (by === this.L.me) { const A = this.A; if (A.cart) A.cart = null; const P = A.P, d = Math.hypot(to.x - P.x, to.y - P.y); by.act.lunge = kind !== 'botol' && !A.seat ? Math.max(0, d - (to.seat ? .86 : .70)) : 0; } this.A.S.play('whoosh', by === this.L.me ? .8 : .8 * this.near(by)); this.A.net?.act(by, to, kind); return true;
   }
   near(p) { return clamp(1 - this.L.dist(p) / 9, 0, 1); }
   land(by, a) {
@@ -36,14 +37,14 @@ export class Jail {
   }
   // it lands: noise and letters for everybody who sees it, the rest is for the one who looks after this person
   touch(to, k, by) {
-    this.fx(to, k); this.A.net?.fx(to, k); if (by === this.L.me) this.A.done(k === 'jitak' ? 'jambak' : k); if (this.mine(to)) this.take(to, k, by); else this.A.net?.hurt(to, k, by);
+    this.fx(to, k); this.A.net?.fx(to, k); if (by === this.L.me) this.A.done(k === 'jitak' ? 'jambak' : k); to.by = by; if (this.mine(to)) this.take(to, k, by); else { to.care = 0; this.A.net?.hurt(to, k, by); }
   }
   fx(to, k) { const v = to === this.L.me ? 1 : Math.max(.12, this.near(to)); this.A.S.play({ tonjok: 'punch', jambak: 'tug', jitak: 'bonk', botol: 'bonk' }[k], v); this.pow(to, pick(POW[k])); }
   take(p, k, by) {
     const L = this.L, f = p.f, me = p === L.me, S = this.A.S; let dx = by ? p.x - by.x : rnd(-1, 1), dy = by ? p.y - by.y : rnd(-1, 1); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const fz = -sin(f.a) * dx + cos(f.a) * dy, fx = -cos(f.a) * dx - sin(f.a) * dy, h = p.hurt;
     p.ouch = { t: 0, T: k === 'jambak' ? 1.7 : 1.5, k, fx, fz, r: Math.random() < .5 ? -1 : 1 }; const up = (n, v) => { h[n] = Math.min(1, h[n] + v); };
     if (k === 'tonjok') { const left = Math.random() < .68; if (Math.random() < .6) up(left ? 'l' : 'r', .75); else up(left ? 'cl' : 'cr', .8); up('nose', .45); } else if (k === 'jambak') { up('mess', .7); up('nose', .15); } else up('bump', k === 'jitak' ? .5 : .7);
-    p.care = 0; p.hits = (p.hits ?? []).filter((t) => this.t - t < 14); p.hits.push(this.t); p.by = by; const out = p.hits.length >= 4 && !(p.dizzy > 0); if (out) { p.dizzy = 6; p.hits = []; this.pow(p, 'PUSING!', 0, .25); S.play('dizzy', me ? .8 : this.near(p)); }
+    p.care = 0; p.hits = (p.hits ?? []).filter((t) => this.t - t < 14); p.hits.push(this.t); p.by = by; const out = p.hits.length >= 4 && !(p.dizzy > 0); this.A.net?.ow(p, k, p.ouch, out); if (out) { p.dizzy = 6; p.hits = []; this.pow(p, 'PUSING!', 0, .25); S.play('dizzy', me ? .8 : this.near(p)); }
     if (me) { const A = this.A, P = A.P; if (!A.seat) { const f_ = k === 'jambak' ? -.3 : 2.6; P.vx += dx * f_; P.vy += dy * f_; } else if (A.seat.c?.roll) { A.seat.c.vx += dx * 1.5; A.seat.c.vy += dy * 1.5; } A.jolt = { t: 0, x: fz, z: fx, k: k === 'jambak' ? .8 : 1.2 }; this.red.classList.remove('on'); void this.red.offsetWidth; this.red.classList.add('on'); if (A.item && k !== 'jambak' && Math.random() < .5) A.drop(); return; }
     if (p.seat?.c) { const c = p.seat.c; c.x += dx * .16; c.y += dy * .16; c.a += fx * .5; } else { const f_ = k === 'jambak' ? -.25 : 2.0; p.vx += dx * f_; p.vy += dy * f_; } if (p.item) this.fling(p); p.waveT = 0; if (p.busy) p.busy = null; p.arm2 = ''; if (p.reach) p.reach = 0; p.stun = k === 'jambak' ? 1.5 : .85; if (by) p.look(() => by.head(), 3); p.say(pick(out ? SAY.pusing : SAY[k]), 1.7); S.play('ow', this.near(p) * .8);
     if (out) { p.run = p.daze(); return; } p.mad = (p.mad ?? 0) + 1; if (by && by !== p && !(p.dizzy > 0) && !p.chasing && Math.random() < [0, .5, .85, 1][Math.min(3, p.mad)]) p.run = p.revenge(by);
@@ -56,17 +57,17 @@ export class Jail {
   // ---- throwing at somebody
   toss(by, to, m) {
     const A = this.A, me = by === this.L.me; let q; const h = by.head(), a = me ? A.P.yaw : by.f.a, x = h[0] - sin(a) * .38 + cos(a) * .16, y = h[1] + cos(a) * .38 + sin(a) * .16, z = h[2] + .02; if (me && A.item && !m) { q = A.item; A.drop(); } else { q = A.spawn(m ?? 'bottle', x, y, z); this.litter(q); } const g = to.head(), vx = to.act ? 0 : to.vx || 0, vy = to.act ? 0 : to.vy || 0; let d = Math.hypot(g[0] - x, g[1] - y); const t = .10 + d / 8.6, e = Math.max(0, d - 2) * .035, X = g[0] + vx * t + rnd(-e, e) - x, Y = g[1] + vy * t + rnd(-e, e) - y, Z = g[2] - .02 + rnd(-e, e) * .6 - z;
-    Object.assign(q, { x, y, z, vx: X / t, vy: Y / t, vz: Z / t + 4.9 * t, held: false, rest: false, spin: 0, a, by, hot: 1.4 }); A.S.play('throw', me ? 1 : this.near(by)); A.net?.toss(q, by); return q;
+    Object.assign(q, { x, y, z, vx: X / t, vy: Y / t, vz: Z / t + 4.9 * t, held: false, rest: false, spin: 0, a, by, hot: 1.4 }); A.S.play('throw', me ? 1 : this.near(by)); A.net?.toss(q); return q;
   }
   // a thrown thing meets a head. Only the screen it was thrown from decides
   hits(q) {
-    const L = this.L; if (q.hot > 0 && q.by && this.mine(q.by)) for (const p of [...L.npc, L.me]) { if (p === q.by || !p.f.show) continue; const h = p.head(), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > .27 || q.z > h[2] + .20 || q.z < h[2] - (p.seat ? .55 : .8)) continue; const n = (q.vx * dx + q.vy * dy) / (d || 1); if (n < 0) { q.vx -= 1.45 * n * dx / d; q.vy -= 1.45 * n * dy / d; } q.vz = Math.max(q.vz * .3, .8); const by = q.by, soft = ['ball', 'paper', 'popcorn', 'cookie', 'fries'].includes(q.m); q.hot = 0; if (soft) { this.A.S.play('paper', Math.max(.2, this.near(p))); if (p !== L.me && !p.peer) { if (by !== L.me) p.look(() => by.head(), 2.5); p.hit(); } } else this.touch(p, 'botol', by); return; }
+    const L = this.L; if (q.hot > 0 && q.by && this.mine(q.by)) for (const p of [...L.npc, L.me]) { if (p === q.by || !p.f.show) continue; const h = p.head(), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > .27 || q.z > h[2] + .25 || q.z < h[2] - (p.seat ? .55 : .8)) continue; const n = (q.vx * dx + q.vy * dy) / (d || 1); if (n < 0) { q.vx -= 1.45 * n * dx / d; q.vy -= 1.45 * n * dy / d; } q.vz = Math.max(q.vz * .3, .8); const by = q.by, soft = ['ball', 'paper', 'popcorn', 'cookie', 'fries'].includes(q.m); q.hot = 0; if (soft) { this.A.S.play('paper', Math.max(.2, this.near(p))); if (p !== L.me && !p.peer) p.hit(by); } else this.touch(p, 'botol', by); return; }
   }
   // who one would hit with a bottle: the person closest to the middle of the view
   target() { const A = this.A, L = this.L, d = A.dir(), c = A.cam.position; let best = null, bs = .13; for (const p of L.npc) { if (!p.f.show || !p.on) continue; const h = p.head(), X = h[0] - c.x, Y = h[1] + c.z, Z = h[2] - .22 - c.y, l = Math.hypot(X, Y, Z), D = Math.hypot(p.x - A.P.x, p.y - A.P.y); if (D > 10 || D < .3) continue; const k = (X * d.x - Y * d.z + Z * d.y) / l, a = Math.acos(clamp(k, -1, 1)) - .20 / Math.max(l, .5); if (a < bs && !this.A.W.blocked({ x: c.x, y: -c.z, z: c.y }, { x: X / l, y: Y / l, z: Z / l }, l)) { bs = a; best = p; } } return best; }
   // the buttons: [key, words, what it does]
   acts() { const A = this.A, L = this.L, me = L.me; if (A.cart || A.rise || me.act || me.dizzy > 0) return []; const p = this.target(); if (!p) return []; const d = Math.hypot(p.x - A.P.x, p.y - A.P.y), o = []; if (d < (A.seat ? 1.4 : 2.0)) { o.push(['1', 'Tonjok', () => this.strike(me, p, 'tonjok')]); const j = veil(p) ? 'jitak' : 'jambak'; o.push(['2', j === 'jitak' ? 'Jitak' : 'Jambak', () => this.strike(me, p, j)]); } if (d > .9) o.push(['3', 'Lempar botol', () => this.strike(me, p, 'botol', A.item && A.item.m !== 'bottle' ? 'bottle' : undefined)]); return o; }
-  sorry(p) { p.care = 1; p.mad = 0; p.greet = 1.6; p.look(() => this.L.head(), 3); if (p.chasing) p.run = p.work(); p.chasing = false; p.say(pick(SAY.maaf)); this.A.S.play('good', .5); this.A.done('damai'); }
+  sorry(p, by = this.L.me) { p.care = 1; p.mad = 0; p.greet = 1.6; p.look(this.L.eyes(by), 3); if (p.chasing) p.run = p.work(); p.chasing = false; p.say(pick(SAY.maaf), 0, by); }
 
   // ---- how it looks. q is the pose the body would have; returns how quickly it should follow
   pose(p, q) {
@@ -104,7 +105,7 @@ export class Jail {
     this.stars.count = n; if (n) this.stars.instanceMatrix.needsUpdate = true; for (const q of A.W.items) if (q.hot > 0) { q.hot -= dt; if (!q.held && !q.rest) this.hits(q); else q.hot = 0; }
     for (const o of this.pows) { o.t += dt; if (o.t > .95) o.e.remove(); else this.put(o); } this.pows = this.pows.filter((o) => o.t <= .95);
     // now and then somebody gets bored
-    if (A.mode === 'play' && (A.net?.lead ?? true) && (this.bored -= dt) < 0) { this.bored = rnd(38, 75); const c = L.npc.filter((p) => p.main && !p.peer && p.seat?.s === p.home && p.seat.k >= 1 && !p.busy && !p.follow && !(p.dizzy > 0) && !(p.stun > 0) && !(p.greet > 0)); const p = c.length && pick(c), v = p && pick([...L.npc.filter((q) => q !== p && q.main && Math.hypot(q.x - p.x, q.y - p.y) < 8), ...(L.dist(p) < 7 ? [me, me] : [])]); if (v) p.run = p.prank(v); }
+    if (A.mode === 'play' && (A.net?.lead ?? true) && (this.bored -= dt) < 0) { this.bored = rnd(38, 75); const c = L.npc.filter((p) => p.main && !p.peer && p.seat?.s === p.home && p.seat.k >= 1 && !p.busy && !p.follow && !(p.dizzy > 0) && !(p.stun > 0) && !(p.greet > 0)); const p = c.length && pick(c), v = p && pick([...L.npc.filter((q) => q !== p && q.main && !q.away && Math.hypot(q.x - p.x, q.y - p.y) < 8), ...L.humans().filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < 7)]); if (v) p.run = p.prank(v); }
   }
 }
 const V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0);

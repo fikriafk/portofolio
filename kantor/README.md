@@ -4,8 +4,8 @@ A walk through an office with people in it, for laptop and phone browsers. Choos
 
 - `tools/` builds the place in Python. `textures.py` paints the surfaces, `geo.py` and `things.py` model the furniture, `office.py` puts it on the floor plan, `bake.py` computes the light with Blender Cycles, `sky.py` renders the invented city outside, and `export.py` packs it all into `public/`.
 - `patch.py` works out the light again only where the furniture changed: seconds instead of half an hour.
-- `heads.py` and `people.py` make the people: heads from a scanned base shape, bodies and clothes sculpted as distance fields, painted face sheets. They pack into `orang.bin` (the six you can be) and `rekan.bin` (invented colleagues).
-- `src/` is the game: three.js on WebGL 2, with one material that reads the baked light, sharp sun through a shadow map, room reflections and a mirrored floor.
+- `heads.py` and `people.py` make the people: heads from a scanned base shape, bodies and clothes sculpted as distance fields, painted face sheets. They pack into `orang.bin` (the eight you can be) and `rekan.bin` (invented colleagues).
+- `src/` is the game: three.js on WebGL 2, with one material that reads the baked light, sharp sun through a shadow map, room reflections and a mirrored floor. `life.js` is everybody's day, `jail.js` the horseplay, `net.js` playing together.
 
 ```
 npm install
@@ -27,7 +27,13 @@ To rebuild the people (also needs `scipy`, `numba` and the ICT Face Model Light)
 
 Laptop: WASD, Shift to run, mouse to look, E and Q to use, F for what you hold, R to put down, G to throw, C to sit or stand, T for the time of day, V to see yourself from behind, Tab for the list. Phone: left thumb walks, right side looks, tap a thing or its button.
 
-The six at the long table are stylised likenesses of real colleagues, made with nothing but measured proportions and colours: no photograph is in the game or in this repository. The other colleagues are invented. What people say is made up, and so are the view, the papers and the screens. There is no company name and there are no logos.
+Near somebody there are three more: 1 for a punch, 2 for a tug at the hair (a knock on the head for whoever wears a headscarf; scarves are never touched), 3 for a bottle. It is slapstick: a black eye, a lump, stars, no blood. They hit back, say sorry and it heals.
+
+## Together
+
+"Main bareng teman" makes a room and a link. Whoever opens the link is in the same office and picks a character nobody else has; the rest stay colleagues. There is no server: the browsers find each other through public Nostr relays, where they leave encrypted notes, and then talk directly over WebRTC with [Trystero](https://github.com/dmotz/trystero). Each browser looks after its own player, and the one who came in first runs the colleagues; when they leave or look away, the next one takes over. Two who cannot reach each other hear each other through a third. A network that blocks direct connections altogether needs a TURN server, which this does not have.
+
+The eight you can be are stylised likenesses of real colleagues, made with nothing but measured proportions and colours: no photograph is in the game or in this repository. The other colleagues are invented. What people say is made up, and so are the view, the papers and the screens. There is no company name and there are no logos.
 
 ## Credits
 
