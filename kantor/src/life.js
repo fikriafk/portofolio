@@ -132,7 +132,7 @@ class Person {
       sat = null; if (this.seat) { if (d > 1.2 || !S) yield* this.rise(); } if (d > 1.45) { const v = Math.hypot(P.vx, P.vy) > 2 || d > 3.2 ? 3.0 : 1.5; t = .7; yield* this.go(P.x, P.y, { v, until: () => { t -= this.dt; return t < 0 || Math.hypot(P.x - this.x, P.y - this.y) < 1.15; } }); } else { this.wx = this.wy = 0; if (Math.abs(wrap(fa - this.f.a)) > 1.0) this.face = fa; if (Math.random() < this.dt * .3) this.look(eyes, 2.5); yield; } if (d > 1.45 && this.wx === 0 && this.wy === 0) yield;
     }
   }
-  next() { const r = Math.random(); if (this.plan) { const p = this.plan; this.plan = null; return p; } if (this.last !== 'work' && r < .72) { this.last = 'work'; return this.work(); } this.last = ''; if (this.main) { if (this.seat && Math.random() < .5) return this.chat(); if (this.L.npc.filter((p) => p !== this && p.main && p.seat?.s !== p.home).length > 1) return this.chat(); } const q = Math.random(); return q < .34 ? this.drink() : q < .62 ? this.visit() : q < .73 ? this.window() : q < .84 ? this.board() : this.rest(); }
+  next() { if (this.follow) return this.after(); const r = Math.random(); if (this.plan) { const p = this.plan; this.plan = null; return p; } if (this.last !== 'work' && r < .72) { this.last = 'work'; return this.work(); } this.last = ''; if (this.main) { if (this.seat && Math.random() < .5) return this.chat(); if (this.L.npc.filter((p) => p !== this && p.main && p.seat?.s !== p.home).length > 1) return this.chat(); } const q = Math.random(); return q < .34 ? this.drink() : q < .62 ? this.visit() : q < .73 ? this.window() : q < .84 ? this.board() : this.rest(); }
   head() { const f = this.f, y = f.p[PI.py] + .61; return [f.x, f.y, f.z + y * f.h]; }
 
   // ---- what you do with them

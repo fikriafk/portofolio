@@ -42,7 +42,7 @@ export class Net {
     for (const id in L.all) {
       const p = L.all[id], h = p === L.me && mine ? null : this.holder(id), who = h?.id ?? null, peer = p === L.me ? false : !!who || !lead; p.away = !!h?.h;
       if (who !== (p.who ?? null)) { p.who = who; p.tag.classList.toggle('human', !!who); if (!L.stage) { if (who) { p.clear(); p.snap = true; } else { p.boss = null; p.follow = false; p.net = null; } } }
-      if (peer !== !!p.peer) { p.peer = peer; p.run = null; p.busy = null; p.chasing = false; p.greet = 0; p.wx = p.wy = 0; if (!peer && !L.stage) { p.arm2 = ''; p.gazeAt = null; p.lookT = 0; if (p.seat?.c && p.seat.c === p.home.c && p.seat.s !== p.home) p.seat.s = p.home; if (p.item) p.run = (function* () { yield* p.sips(1); yield* p.drop(); })(); else if (p.follow && p.boss) p.run = p.after(); else if (p.seat) p.run = p.work(); } }
+      if (peer !== !!p.peer) { p.peer = peer; p.run = null; p.busy = null; p.chasing = false; p.greet = 0; p.wx = p.wy = 0; if (!peer && !L.stage) { p.arm2 = ''; p.gazeAt = null; p.lookT = 0; if (p.seat?.c && p.seat.c === p.home.c && p.seat.s !== p.home) p.seat.s = p.home; if (p.item) p.run = (function* () { yield* p.sips(1); yield* p.drop(); if (p.follow && p.boss) yield* p.after(); })(); else if (p.follow && p.boss) p.run = p.after(); else if (p.seat) p.run = p.work(); } }
     }
     if (mine) { const h = this.holder(mine); if (h && (h.t < this.t0 || h.t === this.t0 && h.id < (this.me ?? ''))) this.A.moveOver?.(LOOK[mine].n); }
   }
