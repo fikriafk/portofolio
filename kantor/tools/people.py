@@ -140,7 +140,7 @@ def hijab(x, y, z, q, L, H):
     aw = abs(x); ed = 1.200+.70*max(aw-.045, 0.)+.012*np.sin(x*23+.6)-(.03 if z < 0 else 0.)*ss(0., .06, -z); b = sm(torso(x, y, z, q), arm(aw, y, z, q), .10)-.0125-.017*ss(.0, .055, y-ed); ne = cone(x, y, z, 0, 1.40, .000, 0, 1.33, -.006, .076, .092); d = sm(d, ne, .03)
     g = np.sqrt((x*.86)**2+(y-1.455)**2+.3*(z-.05)**2); w = noise(x*11, y*8, z*11); lo = 1-ss(1.36, 1.41, y); fo = lo*(.0058*rid(g*150+w*3.6+x*13)+.0034*np.sin(g*58+x*21+w*3)); d = sm(d, sM(b+fo*ss(.0, .05, y-ed), ed-y, .008), .035)
     tx = x-.070-.12*(1.28-y); tl = sm(torso(x, y, z, q), arm(aw, y, z, q), .10)-.030-.0050*rid(tx*190+1.2+w*2)-.004*ss(1.10, 1.22, y); tl = sM(sM(tl, abs(tx)-.050, .012), 1.075+.12*tx+.004*np.sin(tx*125)-y, .008) if z > -.02 else 1.; d = sm(d, max(tl, y-1.37), .012); e = (x*.80+(y-1.30)*.62); d -= .0050*ss(-.012, .010, e)*ss(1.40, 1.36, y)*ss(-.05, .0, z)
-    op = np.sqrt((ax/q[29])**2+((Y-q[31])/q[30])**2); rd = (op-1)*.066; hi = ss(1.36, 1.42, y); d += hi*(.0026*rid(rd*170+w*3.2+Y*7+(3. if X > 0 else 0.))*np.exp(-rd/.10)*ss(.003, .018, rd)+.0014*np.sin((Y*1.0-Z*.8)*82+w*2)*ss(.035, .075, ax)*ss(.03, -.04, Z))
+    t = (Y-q[31])/q[30]; p = 2+L[0, 0, 1]*ss(.1, -.6, t); op = ((ax/(q[29]*(1-L[0, 0, 0]*max(t, 0.)**1.4)))**p+abs(t)**p)**(1/p); rd = (op-1)*.066; hi = ss(1.36, 1.42, y); d += hi*(.0026*rid(rd*170+w*3.2+Y*7+(3. if X > 0 else 0.))*np.exp(-rd/.10)*ss(.003, .018, rd)+.0014*np.sin((Y*1.0-Z*.8)*82+w*2)*ss(.035, .075, ax)*ss(.03, -.04, Z))
     o = max(rd, -.012-Z)*HS; return sM(d, -o, .011)
 @njit(cache=True)
 def under(x, y, z, q, L, H):       # the band under the scarf
@@ -158,11 +158,11 @@ def locks(x, y, z, L, k):
     return d
 @njit(cache=True)
 def hairlong(x, y, z, q, L, H):    # parted, close to the skull, then straight down: over the chest on both sides and over the back
-    part, end, wave, vol = L[0, 0]; short, off, bun, _ = L[0, 1]; X, Y, Z = x/HS, (y-1.494)/HS, (z-.012)/HS; k = np.sqrt(q[4]); sg = 1. if X > 0 else -1.; w = wave*ss(.03, -.14, Y); X = X+w*np.sin(Y*58+1.4*sg+Z*16); Z = Z+w*.6*np.cos(Y*52+X*16); ax = abs(X)
+    part, end, wave, vol = L[0, 0]; short, off, bun, tuck = L[0, 1]; X, Y, Z = x/HS, (y-1.494)/HS, (z-.012)/HS; k = np.sqrt(q[4]); sg = 1. if X > 0 else -1.; tu = tuck*ss(.0, -.03, X)*ss(.026, .002, Y)*ss(-.104, -.080, Y); w = wave*ss(.03, -.14, Y); X = X+w*np.sin(Y*58+1.4*sg+Z*16); Z = Z+w*.6*np.cos(Y*52+X*16); ax = abs(X)
     dn = ss(.050, -.095, Y); rx = (.0885+.006*(vol-1))*k+(.0075*vol+.30*(off-.012))*dn; rz = .1050-.019*dn; zc = -.018-.012*dn; do = ell(X, Y, Z, 0, .036, -.018, rx, .0925, .1020); co = (np.sqrt((X/rx)**2+((Z-zc)/rz)**2)-1)*min(rx, rz); d = do if Y > .036 else co; d = sm(d*HS, hd(x, y, z, H)-.0060, .016)/HS
-    a = np.arctan2(X, Z-zc); f = ss(.137, .105, Y); d += f*(.0020*noise(a*5.5, Y*5, 3.)+.0010*noise(a*12, Y*7, 7.))-.0010; d += (.0045*np.exp(-((X-part)/.0045)**2)*ss(.085, .105, Y)*ss(-.05, .0, Z)); T = q[32]; t = min(max((Y+.012)/(T+.012), 0.), 1.); wd = .0715*k*(1-t**1.8)**.60 if Y > -.012 else (.0715-.010*ss(-.012, -.115, Y))*k; z0 = .014-.052*ss(-.070, -.105, Y)+.012*ss(.02, .09, Y); o = max(abs(X-part*t)-wd, z0-Z); d = sM(d, -o, .012)
+    a = np.arctan2(X, Z-zc); f = ss(.137, .105, Y); d += f*(.0020*noise(a*5.5, Y*5, 3.)+.0010*noise(a*12, Y*7, 7.))-.0010; d += (.0045*np.exp(-((X-part)/.0045)**2)*ss(.085, .105, Y)*ss(-.05, .0, Z)); T = q[32]; t = min(max((Y+.012)/(T+.012), 0.), 1.); wd = .0715*k*(1-t**1.8)**.60 if Y > -.012 else (.0715-.010*ss(-.012, -.115, Y))*k; z0 = .014-.052*max(ss(-.070, -.105, Y), tu)+.012*ss(.02, .09, Y); o = max(abs(X-part*t)-wd-.05*tu, z0-Z); d = sM(d, -o, .012)
     if short > .5: d = sM(d, (end+.005*noise(a*8, 1., 2.)-Y), .012); return d*HS
-    d = max(d*HS, 1.300-y); u = noise(x*42, y*5, z*18); b = sm(torso(x, y, z, q), arm(abs(x), y, z, q), .09)-off-.014*vol*ss(end-.03, end+.16, y)-.012*ss(1.27, 1.36, y)+.0034*u+.0022*noise(x*95, y*7, z*40); xx = x+wave*1.1*np.sin(y*54+1.4*sg); axx = abs(xx); e = end+.030*noise(x*48, 2., z*20)+.018*noise(x*110, 5., z*30)+(.0 if z > 0 else -.02); lim = max(axx-.104-.010*vol+.05*max(1.25-y, 0.), (.054+.034*ss(1.345, 1.405, y)+.04*max(1.32-y, 0.)-axx) if z > -.012 else -1.); b = sM(sM(b, lim, .014), max(e-y, y-1.420), .010); return sm(d, b, .055)
+    d = max(d*HS, 1.300-y); u = noise(x*42, y*5, z*18); b = sm(torso(x, y, z, q), arm(abs(x), y, z, q), .09)-off-.014*vol*ss(end-.03, end+.16, y)-.012*ss(1.27, 1.36, y)+.0034*u+.0022*noise(x*95, y*7, z*40); xx = x+wave*1.1*np.sin(y*54+1.4*sg); axx = abs(xx); e = end+.030*noise(x*48, 2., z*20)+.018*noise(x*110, 5., z*30)+(.0 if z > 0 else -.02); lim = max(axx-.104-.010*vol+.05*max(1.25-y, 0.), (.054+tuck*.034*(x < 0)+.034*ss(1.345, 1.405, y)+.04*max(1.32-y, 0.)-axx) if z > -.012 else -1.); b = sM(sM(b, lim, .014), max(e-y, y-1.420), .010); return sm(d, b, .055)
 @njit(cache=True)
 def hairshort(x, y, z, q, L, H):
     X, Y, Z = x/HS, (y-1.494)/HS, (z-.012)/HS; ax = abs(X); k = np.sqrt(q[4]); d = min(ell(ax, Y, Z, 0, .036, -.018, .0815*k, .0890, .0970), hd(x, y, z, H)/HS-.0050); lo = .060 if Z > .046 else (.060-(.046-Z)*1.35 if Z > .012 else (.015-(.012-Z)*.2 if Z > -.012 else max(.010-(-.012-Z)*1.4, -.050))); return (sM(d, lo-Y, .010)-.0015*noise(X*60, Y*60, Z*60))*HS
@@ -189,9 +189,22 @@ def wire(x, y, z, q, L, H):        # thin metal, two bars over the nose
     ex, ey, bz, ew = L[0, 0]; X, Y, Z = x/HS*.0372/(ex+.0012), (y-ey)/HS+.0052, (z-bz)/HS+.0875; ax = abs(X); ew = ew+.0052; u, v = ax-.0378, Y; a = abs(u-.0020*ss(.0, -.024, v))/(.0282-.0022*ss(.0, -.026, v)); b = abs(v)/(.0232 if v > 0 else .0256); p = 3.6 if v > 0 else 2.7; e = (np.power(a**p+b**p, 1/p)-1)*.0255; fz = .0985-3.0*ax*ax-.05*max(-v, 0.); d = np.sqrt(e*e+(Z-fz)**2)-.00118
     d = min(d, cone(ax, Y, Z, .0, .0228, .0992, .0320, .0222, .0955, .0011, .0011)); d = min(d, cone(ax, Y, Z, .0, .0092, .1000, .0102, .0070, .0978, .0011, .0011)); d = min(d, cone(ax, Y, Z, .0650, .0100, .0860, .0705, .0104, .0800, .0014, .0013)); d = min(d, cone(ax, Y, Z, .0705, .0104, .0800, ew/HS, .0120, -.002, .0011, .0011)); return min(d, cone(ax, Y, Z, ew/HS, .0120, -.002, ew/HS, -.012, -.022, .0016, .0016))*HS
 @njit(cache=True)
+def acetate(x, y, z, q, L, H):     # thick round frames with a keyhole over the nose
+    ex, ey, bz, ew = L[0, 0]; k = .0372/(abs(ex)+.0012)/HS; X, Y, Z = x*k, (y-ey)/HS+.0100, (z-bz)/HS+.0840; ax = abs(X); ew = ew*k+.0010; u, v = ax-.0415, Y; wd = 1+.07*min(max(v/.027, -1.1), 1.); a = abs(u)/(.0322*wd); b = abs(v)/(.0262 if v > 0 else .0276); r = np.power(a**2.4+b**2.4, 1/2.4)-1; e = r*.029; fz = .0980-3.0*ax*ax; w = .0019+.0008*ss(.0, .02, v); d = max(abs(e-.0010)-w, abs(Z-fz+.02*max(-v, 0.))-.0023)
+    d = min(d, cone(ax, Y, Z, .0, .0165, .0988, .0112, .0140, .0968, .0025, .0027)); d = min(d, cone(ax, Y, Z, .0735, .0170, .0812, .0780, .0180, .0760, .0033, .0029)); d = min(d, cone(ax, Y, Z, .0780, .0180, .0760, ew, .0165, -.002, .0028, .0022)); return min(d, cone(ax, Y, Z, ew, .0165, -.002, ew, -.008, -.022, .0021, .0020))*HS
+@njit(cache=True)
+def thin(x, y, z, q, L, H):        # a thin wire, a little higher at the outer corners
+    ex, ey, bz, ew = L[0, 0]; k = .0372/(abs(ex)+.0012)/HS; X, Y, Z = x*k, (y-ey)/HS+.0116, (z-bz)/HS+.0865; ax = abs(X); ew = ew*k+.0012; u = ax-.0424; v = Y-.11*u-.0030*ss(.008, .028, u)*ss(-.004, .014, Y); wd = 1+.10*min(max(v/.024, -1.1), 1.); a = abs(u)/(.0302*wd); b = abs(v)/(.0222 if v > 0 else .0262); p = 2.75 if v > 0 else 2.35; e = (np.power(a**p+b**p, 1/p)-1)*.0255; fz = .0985-3.0*ax*ax-.05*max(-v, 0.); d = np.sqrt(e*e+(Z-fz)**2)-.00118
+    d = min(d, cone(ax, Y, Z, .0, .0120, .1002, .0128, .0090, .0975, .0012, .0012)); d = min(d, cone(ax, Y, Z, .0745, .0155, .0812, .0795, .0165, .0755, .0018, .0016)); d = min(d, cone(ax, Y, Z, .0795, .0165, .0755, ew, .0165, -.002, .0012, .0012)); return min(d, cone(ax, Y, Z, ew, .0165, -.002, ew, -.008, -.022, .0016, .0016))*HS
+@njit(cache=True)
+def innert(x, y, z, q, L, H):      # what shows of a T-shirt in an open collar
+    d = shell(x, y, z, q, .0072, .05); c = np.sqrt(x*x+(y-1.392)**2+(z-.012)**2)-.0775; d = sM(d, -c, .002); r = sM(abs(c)-.0062, abs(shell(x, y, z, q, .0078, .05))-.0022, .002); return max(min(d, r), max(abs(x)-.115, 1.10-y), .030-z)
+@njit(cache=True)
 def tracker(x, y, z, q, L, H):     # a slim smart band on the left wrist
     if x < 0: return 1.
     s, u, w = armS(x, y, q)-LU-LF+.022, armU(x, y, q), z+.012; r = np.sqrt((u/.95)**2+(w/1.0)**2); e = np.sqrt(max(abs(s)-.0125, 0.)**2+max(abs(w)-.0050, 0.)**2+max(abs(u-.0288)-.0012, 0.)**2)-.0022; return min(max(abs(r-.0275)-.0016, abs(s)-.0076), e)
+@njit(cache=True)
+def fitband(x, y, z, q, L, H): return tracker(-x, y, z, q, L, H)
 @njit(cache=True)
 def band(x, y, z, q, L, H):        # a watch strap on the right wrist
     if x > 0: return 1.
@@ -201,6 +214,8 @@ def metal(x, y, z, q, L, H):
     s, u, w = armS(-x, y, q)-LU-LF+.022, armU(-x, y, q), z+.012; r = np.sqrt(s*s+w*w); d = max(r-.0125, abs(u-.0285)-.0038) if x < 0 else 1.; return d
 @njit(cache=True)
 def studs(x, y, z, q, L, H): lx, ly, lz, _ = L[0, 1]; ax = abs(x); r = np.sqrt((y-ly+.0045)**2+(z-lz)**2); return np.sqrt((r-.0066)**2+(ax-lx)**2)-.0017
+@njit(cache=True)
+def hoop(x, y, z, q, L, H): return studs(x, y, z, q, L, H)-.0004 if x < 0 else 1.      # only the ear that shows
 @njit(cache=True)
 def buttons(x, y, z, q, L, H):
     d = 1.
@@ -270,7 +285,7 @@ def lockset(rows, n=8):
         P = np.asarray(P, float); m = len(P); t = np.linspace(0, m-1, n); k = np.clip(t.astype(int), 0, m-2); f = (t-k)[:, None]; G = lambda j: P[np.clip(j, 0, m-1)]; a, b, c, d = G(k-1), G(k), G(k+1), G(k+2); X = .5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f**2+(-a+3*b-3*c+d)*f**3); R = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), r)
         o[i, 2:, :3] = X; o[i, 2:, 3] = R; o[i, 0, :3] = X.min(0)-R.max()-.03; o[i, 1, :3] = X.max(0)+R.max()+.03
     return o
-def flow(part=0., end=1.13, wave=0., vol=1., short=0, off=.012): L = np.zeros((1, 4, 4)); L[0, 0] = part, end, wave, vol; L[0, 1] = short, off, 0, 0; return L
+def flow(part=0., end=1.13, wave=0., vol=1., short=0, off=.012, tuck=0): L = np.zeros((1, 4, 4)); L[0, 0] = part, end, wave, vol; L[0, 1] = short, off, 0, tuck; return L
 def grad(fn, p, q, L, e=.0015): h = F(fn)[1]; g = np.stack([h(p+np.eye(3)[c]*e, q, L)-h(p-np.eye(3)[c]*e, q, L) for c in range(3)], 1); return g/(np.linalg.norm(g, axis=1, keepdims=True)+1e-9)
 def strands(kind, q, L, seed=5, vol=1., fringe=1.):
     """hair as thin ribbons that lie on the shape underneath and follow the way it is combed: points (n, m, 3), normals, half widths"""
@@ -316,13 +331,13 @@ def lashes(h, ln):
             L, w = h['lid'][sd][1-up], h['lidw'][sd][1-up]; t = np.linspace(0, 8, 15); g = np.stack([np.interp(t, np.arange(9), L[:, k]) for k in range(3)], 1); g[1:-1] = (g[:-2]+g[2:])*.25+g[1:-1]*.5; w = np.interp(t, np.arange(9), w); sg = 1 if sd == 'L' else -1; u = np.linspace(1, -1, 15); out = g-c; out /= np.linalg.norm(out, axis=1, keepdims=True); root = g+out*.0003; le = ln*(.55+.45*S(-.7, .7, u))*np.minimum(1, .3+3*(1-np.abs(u)))*(1 if up else .42); d = np.stack([u*.38*sg, np.full(15, .50 if up else -.70), np.full(15, .85)], 1); d /= np.linalg.norm(d, axis=1, keepdims=True); tip = root+d*le[:, None]; v = np.stack([root, tip], 1).reshape(-1, 3)
             i = np.arange(30).reshape(15, 2); f = np.concatenate([np.stack([i[:-1, 0], i[1:, 0], i[:-1, 1]], -1), np.stack([i[1:, 0], i[1:, 1], i[:-1, 1]], -1)]); P.append(v); N.append(np.tile([0, .3, .95], (30, 1))); F_.append(f+o); o += 30; U_.append(np.stack([np.repeat(np.linspace(0, 1, 15), 2), np.tile([0., 1.], 15), np.full(30, .5)], 1)); W_.append(np.repeat(w, 2))
     P = np.concatenate(P); return P, np.concatenate(N), np.concatenate(F_), np.tile([0, 0, 1.], (len(P), 1)), np.concatenate(U_), np.concatenate(W_)
-def scan(name, q, covered):
+def scan(name, q, covered, tuck=0):
     """one person's head from heads.py, in metres, on the neck of the body"""
     from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter
     h = pickle.load(open(f"{os.environ.get('CACHE', '/tmp/orang')}/{name}.head.pkl", 'rb')); O = np.array([0, HOY, HOZ]); w = lambda v: np.asarray(v)*HSC+O; v, n, m = w(h['v']), h['n'].copy(), h['v']; L = L0
     bl = np.maximum(-h['blink'][:, 1], 0); k = np.argmax(bl); E = [(w(c), r*HSC) for c, r in h['eyes']]; c = np.mean([e[0] for e in E], 0); p0, p1 = v[k]-c, v[k]+h['blink'][k]*HSC-c; la = np.arctan2(p0[1], p0[2])-np.arctan2(p1[1], p1[2]); wl = np.clip(bl/bl.max(), 0, 1); jd = np.linalg.norm(h['jaw'], axis=1); jm = np.percentile(jd[m[:, 1] < h['chin'][1]+.6], 90) if (m[:, 1] < h['chin'][1]+.6).any() else jd.max(); wj = np.clip(jd/jd.max()*1.08, 0, 1); ear = (np.abs(m[:, 0]) > 7.0) & (m[:, 2] < 3.4) & (m[:, 1] > -3.2) & (m[:, 1] < 6)
     lobe = m[ear & (m[:, 1] < -1.0)]; lob = w(lobe[np.argmin(lobe[:, 1])]) if len(lobe) else np.array([.085, 1.44, 0]); ew = np.percentile(np.abs(v[ear, 0]), 45)
-    if covered: x = np.abs(v[ear, 0]); v[ear, 0] = np.sign(v[ear, 0])*np.minimum(x, .0775+(x-.0775)*.22)
+    if covered: x = np.abs(v[ear, 0]); v[ear, 0] = np.where(tuck*(v[ear, 0] < 0) > .5, v[ear, 0], np.sign(v[ear, 0])*np.minimum(x, .0775+(x-.0775)*.22))
     # the skull as a distance grid, without the ears
     g = (~ear) & (v[:, 1] > 1.342); P, N = [v[g]], [n[g]]
     for c_, r in E: d = np.random.default_rng(1).normal(size=(400, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); d = d[d[:, 2] > .5]; P.append(c_+d*r); N.append(d)
@@ -344,6 +359,8 @@ WHO = {
  'tiara': dict(q={**f0, 'fw': 1.04, 'chin': .0100, 'cheek': .0010, 'tilt': .07, 'nt': 1.10, 'ny': -.0056, 'my': -.0070, 'mw': .0305, 'lip': .96, 'smile': .0058, 'ox': .0690, 'oy': .1020, 'oc': -.0120, 'sleeve': .440, 'hem': .815, 'hemr': .022, 'jw': 0.97, 'nw': 1.13, 'ew': 0.0142, 'eu': 0.0074, 'el': 0.0044}, top=over, hair=(HIJ, {}), extra='inner band'),
  'deni': dict(q={**m0, 'fw': 1.01, 'sx': .162, 'sleeve': .470, 'hem': .815, 'hemr': .014, 'neck': .0520}, top=hoodie, hair=(SHORT, dict(seed=21, style=1, vol=1.0)), extra='cords', male=1),
  'dimas': dict(q={**m0, 'fw': 1.05, 'sx': .166, 'hx': .136, 'wx': .128, 'sleeve': .185, 'hem': .825, 'hemr': .010, 'neck': .0555, 'arm': 1.22}, top=crew, hair=(SHORT, dict(seed=23, style=2, vol=1.0)), extra='wire tracker rib', male=1),
+ 'adiba': dict(q={**f0, 'fw': 1.06, 'chin': .0090, 'sx': .157, 'hx': .137, 'wx': .114, 'bust': .7, 'neck': .0440, 'arm': 1.08, 'nw': 1.08, 'hl': .083, 'sleeve': .300, 'hem': .825, 'cut': .118, 'hemr': .018, 'ew': .0142, 'eu': .0062, 'el': .0043}, top=shirt, hair=(LONG, dict(part=-.008, end=1.200, wave=.0062, vol=1.25, off=.026, tuck=1)), extra='buttons white acetate hoops'),
+ 'ayu': dict(q={**f0, 'fw': 1.03, 'chin': .0080, 'smile': .0040, 'ox': .0725, 'oy': .0978, 'oc': -.0030, 'bust': .8, 'sleeve': .460, 'hem': .830, 'hemr': .024, 'nw': 1.02, 'ew': .0142, 'eu': .0070, 'el': .0044}, top=sweat, hair=(HIJ, dict(peak=.34, round=.5)), extra='thin fit'),
  # four invented colleagues, for the desks further away
  'a1': dict(q={**m0, 'fw': 1.02, 'sleeve': .44, 'hem': .86, 'jw': 1.02, 'nw': 1.1, 'ew': 0.0136, 'eu': 0.0062, 'el': 0.004}, top=sweat, hair=(SHORT, dict(seed=11, vol=.5, fringe=.2)), extra='', male=1),
  'a2': dict(q={**f0, 'fw': 1.0, 'sleeve': .45, 'hem': .85, 'hemr': .024, 'nw': 1.0, 'ew': 0.0136, 'eu': 0.0062, 'el': 0.004}, top=sweat, hair=(HIJ, {}), extra=''),
@@ -352,16 +369,21 @@ WHO = {
 }
 SKIN, TOP, BOT, SHOE, HAIR, EYE, WRAP, DARK, INNER, METAL, PALE, SOLE, FRAME, STRAND, LASH, FACE, GUM, TOOTH = range(18)
 def build(name, w):
-    q = np.array([w['q'][k] for k in Q], float); parts = []; ex = w['extra'].split(); kind, ho = w['hair']; top = w['top']; h = scan(name, q, kind != SHORT and kind != BUN); B = bones(q, h); LID, JAW, HD = [[b[0] for b in B].index(k) for k in ('lid', 'jaw', 'head')]
+    q = np.array([w['q'][k] for k in Q], float); parts = []; ex = w['extra'].split(); kind, ho = w['hair']; top = w['top']; h = scan(name, q, kind != SHORT and kind != BUN, ho.get('tuck', 0)); B = bones(q, h); LID, JAW, HD = [[b[0] for b in B].index(k) for k in ('lid', 'jaw', 'head')]
     def add(fn, lo, hi, cell, tris, mat, L=L0, soft=0, far=0, e=None): a, b = mesh(fn, lo, hi, cell, tris, q, L, far, e); parts.append([a, b, mat, soft, fn, L])
     add(bodyf, (-.62, .60, -.13), (.62, 1.352, .12), .0030, 6400, SKIN, far=1000)
     add(top, (-.62, .70, -.24), (.62, 1.43, .24), .0044, 7000, TOP, soft=1, far=1300); add(pants, (-.26, .03, -.18), (.26, 1.03, .19), .0060, 2600, BOT, far=600); add(shoes, (-.18, 0, -.12), (.18, .12, .19), .0040, 1500, SHOE, far=220); add(soles, (-.18, -.005, -.12), (.18, .035, .19), .0040, 500, SOLE, far=90)
-    if kind == HIJ: add(hijab, (-.30, 1.03, -.24), (.30, 1.65, .24), .0034, 9000, WRAP, soft=2, far=1300, e=.0032)
+    if kind == HIJ: L = L0+0; L[0, 0, :2] = ho.get('peak', 0), ho.get('round', 0); add(hijab, (-.30, 1.03, -.24), (.30, 1.65, .24), .0034, 9000, WRAP, L, soft=2, far=1300, e=.0032)
     else: hk = {a: b for a, b in ho.items() if a in ('seed', 'fringe')}; L = L0+0 if kind == SHORT else flow(**ho); L[0, 0, 3] = L[0, 0, 3] or 1; L[0, 0, :3] = [ho['style'], 0, ho.get('vol', 1.)] if 'style' in ho else L[0, 0, :3]; add({SHORT: hairtop if 'style' in ho else hairshort, BUN: hairbun}.get(kind, hairlong), (-.19, 1.04 if kind == LONG else 1.36, -.21), (.19, 1.67, .20), .0036, 6000 if kind == LONG else 4200 if 'style' in ho else 2600 if kind == SHORT else 3600, HAIR, L, soft=2 if kind == LONG else 4, far=1500 if kind == LONG else 900)
     if 'shawl' in ex: add(shawl, (-.60, .92, -.26), (.60, 1.45, .28), .0055, 5200, WRAP, soft=3, far=1000)
     if 'inner' in ex: add(tee, (-.40, .86, -.2), (.40, 1.42, .2), .0055, 2600, INNER, soft=1, far=400)
     if 'band' in ex: add(under, (-.12, 1.38, -.13), (.12, 1.63, .14), .0036, 1800, DARK, soft=4, far=200)
     if 'glasses' in ex: add(glasses, (-.11, 1.44, -.05), (.11, 1.55, .14), .0015, 2600, FRAME, h['spec'], soft=4, far=500, e=.0008)
+    if 'acetate' in ex: add(acetate, (-.11, 1.44, -.05), (.11, 1.55, .14), .0011, 5000, FRAME, h['spec'], soft=4, far=560, e=.0008)
+    if 'thin' in ex: add(thin, (-.11, 1.44, -.05), (.11, 1.55, .14), .0011, 2600, METAL, h['spec'], soft=4, far=600, e=.0006)
+    if 'white' in ex: add(innert, (-.13, 1.09, -.14), (.13, 1.42, .17), .0028, 1800, INNER, soft=1, far=300)
+    if 'fit' in ex: add(fitband, (-.52, .90, -.06), (-.40, 1.02, .04), .0016, 800, PALE, far=60, e=.0008)
+    if 'hoops' in ex: add(hoop, (-.115, h['spec'][0, 1, 1]-.02, h['spec'][0, 1, 2]-.012), (.115, h['spec'][0, 1, 1]+.012, h['spec'][0, 1, 2]+.012), .0011, 500, DARK, h['spec'], soft=4, far=40, e=.0006)
     if 'rib' in ex: add(crewrib, (-.12, 1.28, -.12), (.12, 1.42, .13), .0022, 2600, TOP, soft=5, far=260, e=.0012)
     if 'wire' in ex: add(wire, (-.11, 1.44, -.05), (.11, 1.55, .14), .0011, 2600, FRAME, h['spec'], soft=4, far=600, e=.0006)
     if 'tracker' in ex: add(tracker, (.40, .90, -.06), (.52, 1.02, .04), .0016, 800, DARK, far=60, e=.0008)
@@ -410,7 +432,7 @@ def build(name, w):
         for v, n, f, src in sets:
             u = np.unique(f); r = np.full(len(v), -1); r[u] = np.arange(len(u)); v, n, src = v[u], n[u], src[u]; occ = 0; tot = 0; k = 1.; al2 = [(fn, L if fn is not hairtop else L*(1-np.eye(4)[1])+np.eye(4)[1]*(np.arange(4) == 0)[:, None]) for fn, L in al if fn is not skinf]
             for s_ in (.006, .018, .045, .10): occ = occ+k*np.clip(1-np.min([F(fn)[1](v+n*s_, q, L) for fn, L in al2], 0)/s_, 0, 1); tot += k; k *= .8
-            e = weights(dict(v=v), q, B, 0); l_ = h['wl'][src]; j_ = h['wj'][src]*S(1.330, 1.375, v[:, 1]); e[:, LID] = e[:, HD]*l_; e[:, JAW] = e[:, HD]*(1-l_)*j_; e[:, HD] *= (1-l_)*(1-j_); uv = h['uv'][src]; fl = uv[:, 0] < 0; V.append(v); N.append(n); T.append(r[f]+o); Wt.append(e); M.append(np.full(len(v), FACE)); A.append(1-(1-np.clip(1-occ/tot*.95, .12, 1))*(1-.45*S(1.385, 1.365, v[:, 1])*(top is hoodie))); X.append(np.c_[np.where(fl[:, None], 0, uv)*2-1, fl*2.-1, np.zeros((len(v), 3))]); o += len(v)
+            e = weights(dict(v=v), q, B, 0); l_ = h['wl'][src]; j_ = h['wj'][src]*S(1.330, 1.375, v[:, 1]); e[:, LID] = e[:, HD]*l_; e[:, JAW] = e[:, HD]*(1-l_)*j_; e[:, HD] *= (1-l_)*(1-j_); uv = h['uv'][src]; fl = uv[:, 0] < 0; V.append(v); N.append(n); T.append(r[f]+o); Wt.append(e); M.append(np.full(len(v), FACE)); A.append(1-(1-np.clip(1-occ/tot*.95, .12, 1))*(1-(.45*(top is hoodie)+.7*('white' in ex))*S(1.385, 1.365, v[:, 1]))); X.append(np.c_[np.where(fl[:, None], 0, uv)*2-1, fl*2.-1, np.zeros((len(v), 3))]); o += len(v)
         if lod == 0:
             for d, mat, t_ in zip(h['ins'], (TOOTH, GUM), (1100, 500)):
                 from scipy.spatial import cKDTree

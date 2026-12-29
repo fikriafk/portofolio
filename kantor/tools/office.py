@@ -232,7 +232,7 @@ def desk_at(x, y, L=3.2, a=0, seed=1, seats=(1, 1, 1, 1, 1, 1), **k):
             if seats[i]: c = ['office', 'office', 'officec'][r.integers(3)]; lx, ly = u + r.uniform(-.08, .08), s * (.98 + r.uniform(-.06, .22)); chair(c, x + lx * cos(a) - ly * sin(a), y + lx * sin(a) + ly * cos(a), a + (pi if s > 0 else 0) + r.uniform(-.45, .45))
             i += 1
 RX = 16.35
-for i, y in enumerate((5.6, 8.5, 11.4, 14.3, 17.2, 20.0)): desk_at(RX, y, 3.2, 0, 100 + i, 'crew' if i == 1 else (1, 1, 1, 1, 1, 1) if i % 2 == 0 else (1, 0, 1, 1, 1, 1) if i != 3 else (1, 1, 1, 1, 1, 0), **({'works': {(-1, 1)}} if i == 2 else {}))
+for i, y in enumerate((5.6, 8.5, 11.4, 14.3, 17.2, 20.0)): desk_at(RX, y, 3.2, 0, 100 + i, 'crew' if i == 1 else (1, 1, 1, 1, 1, 1) if i % 2 == 0 else (1, 0, 1, 1, 1, 1) if i != 3 else (1, 1, 1, 1, 1, 0), **({'works': {(-1, 1), (-1, 2)}} if i == 2 else {}))
 for i, y in enumerate((7.9, 10.8, 13.5)): desk_at(10.55, y, 3.0, 0, 200 + i, (1, 1, 1, 1, 1, 1) if i != 1 else (1, 1, 1, 0, 1, 1))
 desk_at(11.4, 2.75, 3.0, 0, 303, (0, 1, 1, 1, 1, 0)); chair(ec, 9.45, 1.65, 2.2); desk_at(15.9, 2.65, 2.6, 0, 304, (1, 0, 1, 1, 0, 1))
 put(at(blade_plant(3, 18, .8), 12.45, 2.55, .743)); put(at(greybox(), 14.35, 11.0, 0, E)); col(14.4, 11.0, .44, .64, 0, .4, 0, 1); put(at(greybox(), 14.45, 5.1, 0, E + .05)); col(14.45, 5.1, .44, .64, 0, .4, 0, 1)
