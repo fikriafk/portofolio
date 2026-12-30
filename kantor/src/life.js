@@ -60,10 +60,10 @@ export class Way {
 }
 
 // ------------------------------------------------------------------ one of them
-const PI_ = Math.PI, HOME = {      // the chair and where the laptop on its desk is. Six share the long table, three by three from the aisle to the window; Deni, Dimas and Adiba sit at the one next to it, Ayu across from Adiba
+const PI_ = Math.PI, HOME = {      // the chair and where the laptop on its desk is. Six share the long table, three by three from the aisle to the window; Deni, Dimas and Adiba sit at the one next to it, Ayu and Ziya across from them
   fikri: [15.31, 9.53, 15.31, PI_], shafa: [16.36, 9.53, 16.37, PI_], vanessa: [17.40, 9.53, 17.38, PI_], tiara: [15.31, 7.47, 15.33, 0], aca: [16.36, 7.47, 16.35, 0], anjani: [17.40, 7.47, 17.40, 0],
-  deni: [15.26, 10.47, 15.30, 0], dimas: [16.36, 10.47, 16.32, 0], adiba: [17.42, 10.47, 17.47, 0], ayu: [17.36, 12.47, 17.36, PI_],
-  a1: [10.54, 12.42, 10.60, 0], a2: [16.40, 6.66, 16.42, PI_], a3: [15.26, 15.24, 15.24, PI_], a4: [16.38, 4.47, 16.42, 0], b1: [16.37, 12.59, 16.38, PI_], b2: [10.55, 8.83, 10.58, PI_], b3: [15.32, 12.54, 15.30, PI_], b4: [11.54, 9.02, 11.52, PI_],
+  deni: [15.26, 10.47, 15.30, 0], dimas: [16.36, 10.47, 16.32, 0], adiba: [17.42, 10.47, 17.47, 0], ayu: [17.36, 12.47, 17.36, PI_], ziya: [16.37, 12.59, 16.34, PI_],
+  a1: [10.54, 12.42, 10.60, 0], a2: [16.40, 6.66, 16.42, PI_], a3: [15.26, 15.24, 15.24, PI_], a4: [16.38, 4.47, 16.42, 0], b1: [16.41, 16.26, 16.33, 0], b2: [10.55, 8.83, 10.58, PI_], b3: [15.32, 12.54, 15.30, PI_], b4: [11.54, 9.02, 11.52, PI_],
 };
 const SAY = {
   hi: ['Hai {n}!', 'Halo {n}!', 'Eh, {n}. Apa kabar?', 'Hei {n}, sini duduk.'], work: ['Bentar ya, tinggal dikit lagi.', 'Lagi beresin ini dulu.', 'Hai {n}! Lagi ngejar yang satu ini.', 'Sebentar, lagi kirim file.'], walk: ['Mau ke pantry, ikut?', 'Hai {n}! Mau ambil minum.', 'Duluan ya.'], pantry: ['Kopi dulu biar melek.', 'Kulkasnya masih penuh kok.', 'Mau minum juga?', 'Popcorn di microwave enak, coba deh.'], sofa: ['Istirahat sebentar.', 'Sofanya empuk, sini.', 'Lima menit lagi balik kerja.'],
@@ -233,7 +233,7 @@ const F = new T.Frustum(), M = new T.Matrix4(), S = new T.Sphere(new T.Vector3()
 // ------------------------------------------------------------------ choosing who you are: the one in front is you, the others stand behind
 export class Stage {
   constructor(L, x = 13.35, y = 7.0) { this.L = L; this.x = x; this.y = y; this.t = 0; this.keep = new Map(); this.p = MAIN.map((id) => L.all[id]); L.stage = this; for (const p of Object.values(L.all)) { p.clear(); p.f.show = p.main; } this.slots(true); }
-  slots(now) { const id = this.L.A.char, rest = MAIN.filter((k) => k !== id), n = rest.length; for (const p of this.p) { const i = rest.indexOf(p.id), u = i - (n - 1) / 2, to = i < 0 ? [this.x, this.y - 1.02] : [this.x + u * .40, this.y + .42 + (i % 3) * .32 - Math.abs(u) * .06]; p.to = to; if (now) p.at(to[0], to[1], Math.PI + clamp(-u * .08, -.3, .3)); p.front = Math.PI - (i < 0 ? 0 : u * .07); } }
+  slots(now) { const id = this.L.A.char, rest = MAIN.filter((k) => k !== id), n = rest.length; for (const p of this.p) { const i = rest.indexOf(p.id), u = i - (n - 1) / 2, to = i < 0 ? [this.x, this.y - 1.02] : [this.x + u * .37, this.y + .42 + (i % 3) * .32 - Math.abs(u) * .06]; p.to = to; if (now) p.at(to[0], to[1], Math.PI + clamp(-u * .08, -.3, .3)); p.front = Math.PI - (i < 0 ? 0 : u * .07); } }
   choose(id) { this.L.cast(id); this.slots(); this.p.find((p) => p.id === id).hi = .55; }
   step(dt) { this.t += dt; const cam = this.L.A.cam.position; for (const p of this.p) { const dx = p.to[0] - p.x, dy = p.to[1] - p.y, d = Math.hypot(dx, dy); p.wx = p.wy = 0; if (d > .02) { const v = Math.min(1.9, d * 4.5); p.wx = dx / d * v; p.wy = dy / d * v; } p.vx += (p.wx - p.vx) * (1 - Math.exp(-14 * dt)); p.vy += (p.wy - p.vy) * (1 - Math.exp(-14 * dt)); p.f.x += p.vx * dt; p.f.y += p.vy * dt; const v = Math.hypot(p.vx, p.vy), back = p.vy > .2 && p.to[1] > this.y; p.f.a += wrap((v > .5 && !back ? Math.atan2(-p.vx, p.vy) : p.front) - p.f.a) * (1 - Math.exp(-9 * dt)); p.gazeAt = [cam.x, -cam.z, cam.y + .02]; if (p.hi > 0 && (p.hi -= dt) <= 0) { p.waveT = 1.5; } p.arm = p.id !== this.L.A.char && p.k % 2 ? 'clasp' : ''; p.step(dt, false); } }
   end() { for (const p of this.p) p.gazeAt = null; this.L.stage = null; }
